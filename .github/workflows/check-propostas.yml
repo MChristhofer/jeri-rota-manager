@@ -1,0 +1,14 @@
+name: Verificação de propostas comerciais
+on:
+  pull_request:
+    paths:
+      - 'propostas*'
+      - 'tests/propostas.test.cjs'
+      - '.github/workflows/check-propostas.yml'
+jobs:
+  propostas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check propostas.js
+      - run: node --test tests/propostas.test.cjs
