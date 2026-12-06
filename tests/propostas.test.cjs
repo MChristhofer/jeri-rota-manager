@@ -1,0 +1,5 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {calculate,validate,cents}=require('../propostas.js');
+test('entrada 50% e centavos',()=>{assert.deepEqual(calculate('950','50'),{total:95000,deposit:47500,balance:47500});assert.deepEqual(calculate('1.01','50'),{total:101,deposit:51,balance:50});});
+test('rejeita valores inválidos',()=>{for(const x of ['','0','-5','1.005','1e4','Infinity'])assert.throws(()=>cents(x));assert.throws(()=>calculate('950','101'));});
+test('proposta sem CPF e email',()=>{const result=validate({client:'Ana',origin:'Fortaleza',destination:'Jeri',service:'Privativo 4x4',date:'2027-01-15',validUntil:'2027-01-10',people:'2',amount:'950',deposit:'50'},'2026-12-06');assert.equal(result.total,95000);assert.equal(result.balance,47500);});
+test('validade e passageiros',()=>{const d={client:'Ana',origin:'Fortaleza',destination:'Jeri',service:'Privativo 4x4',date:'2027-01-15',validUntil:'2027-01-16',people:'2',amount:'950',deposit:'50'};assert.throws(()=>validate(d,'2026-12-06'));assert.throws(()=>validate({...d,validUntil:'2027-01-10',people:'0'},'2026-12-06'));});
