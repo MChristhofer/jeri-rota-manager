@@ -25,6 +25,7 @@
     if(item.id==='logoutSystemButton')return 'ph-sign-out';
     if(item.matches('a[href*="repasses.html"]'))return 'ph-arrows-left-right';
     if(item.matches('a[href="atendimento.html"]'))return 'ph-chat-circle-dots';
+    if(item.matches('a[href="propostas.html"]'))return 'ph-file-text';
     return iconBySection[item.dataset.section]||'ph-circle';
   }
 
