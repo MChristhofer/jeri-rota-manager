@@ -45,8 +45,8 @@ class CentralVisualTests(unittest.TestCase):
         self.assertEqual(set(), expected - set(self.parser.ids))
 
     def test_assets_and_css_balance(self):
-        self.assertIn("atendimento-whatsapp.css?v=20261124-1", self.html)
-        self.assertIn("atendimento.js?v=20261124-contact-photos-1", self.html)
+        self.assertIn("atendimento-whatsapp.css?v=20261207-meta-ads-1", self.html)
+        self.assertIn("atendimento.js?v=20261207-meta-ads-1", self.html)
         self.assertEqual(self.css.count("{"), self.css.count("}"))
 
     def test_audio_and_server_actions_preserved(self):
@@ -69,9 +69,17 @@ class CentralVisualTests(unittest.TestCase):
         self.assertIn("getContactPhoto(phone, revision)", self.js)
         self.assertIn("classList.add('has-contact-photo')", self.js)
         self.assertIn("data:image/jpeg;base64,", self.js)
-        self.assertIn("20261124-contact-photos-1", self.html)
+        self.assertIn("20261207-meta-ads-1", self.html)
         # Não é seguro enviar fotos de clientes a hosts públicos.
         self.assertNotIn("storage/v1/object/public", self.js)
+
+    def test_meta_ads_filter_and_badge(self):
+        self.assertIn('data-filter="meta-ads"', self.html)
+        self.assertIn("lead.origem_campanha === 'meta_click_to_whatsapp'", self.js)
+        self.assertIn("inboxFilter === 'meta-ads' && isMetaAds(l)", self.js)
+        self.assertIn("if (isMetaAds(l))", self.js)
+        self.assertIn("origin.textContent = 'Meta Ads'", self.js)
+        self.assertIn(".inbox-ad-origin", self.css)
 
     def test_new_conversation_and_menus(self):
         self.assertIn("newChatDialog.showModal()", self.js)
