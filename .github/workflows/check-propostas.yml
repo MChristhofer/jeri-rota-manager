@@ -4,6 +4,7 @@ on:
     paths:
       - 'propostas*'
       - 'tests/propostas.test.cjs'
+      - 'tests/propostas-browser.cjs'
       - '.github/workflows/check-propostas.yml'
 jobs:
   propostas:
@@ -12,3 +13,22 @@ jobs:
       - uses: actions/checkout@v4
       - run: node --check propostas.js
       - run: node --test tests/propostas.test.cjs
+
+      - name: Instalar dependências isoladas de homologação
+        run: npm install --no-save --package-lock=false playwright@1.51.1 jspdf@2.5.2
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/propostas-browser.cjs
+      - name: Validar PDF gerado
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y poppler-utils
+          pdftotext proposal-review/Jeri_Rota_Proposta_Demonstracao.pdf proposal-review/texto.txt
+          grep -q '1.800,00' proposal-review/texto.txt
+          grep -q 'Por que viajar conosco' proposal-review/texto.txt
+          ! grep -q '5585999990000' proposal-review/texto.txt
+          ! grep -q '1.400,00' proposal-review/texto.txt
+          pdfinfo proposal-review/Jeri_Rota_Proposta_Demonstracao.pdf
+          pdftoppm -scale-to 1250 -png proposal-review/Jeri_Rota_Proposta_Demonstracao.pdf proposal-review/pagina
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proposta-demonstracao-visual
+          path: proposal-review/
