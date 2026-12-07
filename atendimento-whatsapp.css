@@ -418,3 +418,5 @@ body>.central-global-header{display:none!important}
  .contact-editor-preview-wrap{gap:10px}
  .contact-editor-preview{width:79px;height:79px}
 }
+
+.inbox-ad-origin{display:inline-block;flex-shrink:0;font-size:10px;font-weight:600;color:#0a2342;background:#e6eef7;border:1px solid #c3d3e6;padding:2px 5px;border-radius:4px;white-space:nowrap}.inbox-lead-footer{flex-wrap:wrap;gap:4px}.inbox-filters{flex-wrap:wrap}

@@ -399,10 +399,17 @@
       $('removeContactPhoto').disabled = !editingContactFile && !contactForPhone(phone)?.tem_foto;
     }
   });
+  function isMetaAds(lead) {
+    return lead.origem_campanha === 'meta_click_to_whatsapp' &&
+      /^[0-9]{6,40}$/.test(String(lead.origem_anuncio || ''));
+  }
   function renderLeads() {
     const pending = leads.filter(l => l.aguardando).length;
     const chip = document.querySelector('.filter-chip[data-filter="waiting"]');
     if (chip) chip.textContent = pending ? 'Aguardando (' + pending + ')' : 'Aguardando';
+    const adCount = leads.filter(isMetaAds).length;
+    const adChip = document.querySelector('.filter-chip[data-filter="meta-ads"]');
+    if (adChip) adChip.textContent = 'Meta Ads (' + adCount + ')';
     const filter = $('search').value.trim().toLocaleLowerCase('pt-BR');
     const root = $('leads');
     root.replaceChildren();
@@ -413,6 +420,7 @@
       const matches = !filter || name.includes(filter) || (numericFilter.length > 0 && phone.includes(numericFilter));
       return matches && (
         inboxFilter === 'all' ||
+        (inboxFilter === 'meta-ads' && isMetaAds(l)) ||
         (inboxFilter === 'human' && l.humano) ||
         (inboxFilter === 'waiting' && l.aguardando) ||
         (inboxFilter === 'ai' && !l.humano && !l.aguardando)
@@ -470,7 +478,15 @@
       const mode = document.createElement('span');
       mode.className = 'inbox-mode ' + (l.humano ? 'human' : (l.aguardando ? 'waiting' : 'ai'));
       mode.textContent = l.humano ? 'Humano ativo' : (l.aguardando ? (Number(l.fila_prioridade||0)>0 ? 'Prioritário' : 'Aguardando') : 'IA');
-      footer.append(sub, mode);
+      footer.append(sub);
+      if (isMetaAds(l)) {
+        const origin = document.createElement('span');
+        origin.className = 'inbox-ad-origin';
+        origin.textContent = 'Meta Ads';
+        origin.title = 'Anúncio Meta: ' + String(l.origem_anuncio);
+        footer.append(origin);
+      }
+      footer.append(mode);
       body.append(head, preview, footer);
       btn.append(avatar, body);
       btn.addEventListener('click', () => open(phone));
