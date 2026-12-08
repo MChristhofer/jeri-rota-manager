@@ -40,7 +40,7 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
 .voucher-preview-actions{justify-content:flex-end}
 #pdfPickerLabel:has(input:disabled){opacity:.5;cursor:not-allowed!important}
 </style>
-<link rel="stylesheet" href="atendimento-whatsapp.css?v=20261207-meta-ads-1">
+<link rel="stylesheet" href="atendimento-whatsapp.css?v=20261208-copy-phone-1">
 </head>
 <body>
 <header class="central-global-header"><div><b>JERI ROTA</b> <small>MANAGER / CENTRAL</small></div><a class="back" href="index.html">← Voltar ao sistema</a></header>
@@ -112,7 +112,19 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
       <span class="chat-edit-pencil" aria-hidden="true">✎</span>
     </button>
     <div class="chat-identity">
-      <h1 id="title">Selecione um cliente</h1>
+      <div class="chat-contact-title-row">
+        <h1 id="title">Selecione um cliente</h1>
+        <button id="copyClientPhone" class="copy-client-phone" type="button" disabled hidden
+          title="Copiar número completo do WhatsApp (DDI + DDD)"
+          aria-label="Copiar número completo do cliente">
+          <svg class="copy-client-phone-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+            <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path>
+          </svg>
+          <span id="copyClientPhoneLabel" class="copy-client-phone-label">Copiar</span>
+        </button>
+      </div>
+      <span id="copyClientPhoneFeedback" class="copy-phone-feedback" role="status" aria-live="polite" aria-atomic="true"></span>
       <div id="mobileModeLabel" class="mobile-mode-label" aria-live="polite">Selecione uma conversa para começar</div>
       <div id="windowInfo" class="muted">As mensagens serão enviadas pelo número principal da Jeri Rota.</div>
     </div>
@@ -200,6 +212,6 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="central-config.js"></script>
-<script src="atendimento.js?v=20261207-meta-ads-1"></script>
+<script src="atendimento.js?v=20261208-copy-phone-1"></script>
 <script src="jeri-rota-push.js?v=20261118-push-1"></script>
 </body></html>
