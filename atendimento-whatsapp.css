@@ -420,3 +420,43 @@ body>.central-global-header{display:none!important}
 }
 
 .inbox-ad-origin{display:inline-block;flex-shrink:0;font-size:10px;font-weight:600;color:#0a2342;background:#e6eef7;border:1px solid #c3d3e6;padding:2px 5px;border-radius:4px;white-space:nowrap}.inbox-lead-footer{flex-wrap:wrap;gap:4px}.inbox-filters{flex-wrap:wrap}
+
+/* Ação discreta de copiar telefone; mantém espaço para o nome no mobile. */
+#centralShell>main .toolbar .chat-contact-title-row{
+  display:flex;align-items:center;gap:7px;min-width:0;width:100%
+}
+#centralShell>main .toolbar .chat-contact-title-row #title{
+  min-width:0;flex:0 1 auto;max-width:100%;margin:0
+}
+#centralShell>main .toolbar .copy-client-phone{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  flex:none;min-height:25px;padding:3px 6px;border:1px solid #dae4e8;
+  background:#f5f8f9;border-radius:7px;color:#496477;
+  font-size:10px;font-weight:750;line-height:1;white-space:nowrap;
+  cursor:pointer
+}
+#centralShell>main .toolbar .copy-client-phone[hidden]{display:none!important}
+#centralShell>main .toolbar .copy-client-phone:disabled{opacity:.55;cursor:default}
+#centralShell>main .toolbar .copy-client-phone:hover:not(:disabled){background:#eaf1f4}
+#centralShell>main .toolbar .copy-client-phone:focus-visible{
+  outline:2px solid #c69d4e;outline-offset:2px
+}
+#centralShell>main .toolbar .copy-client-phone.copied{
+  color:#166348;background:#ebf7f0;border-color:#c3e5d2
+}
+#centralShell>main .toolbar .copy-client-phone.copy-failed{
+  color:#974d3f;background:#fff1ed;border-color:#f1d3c7
+}
+#centralShell>main .toolbar .copy-client-phone-icon{
+  width:13px;height:13px;stroke:currentColor;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round;fill:none
+}
+.copy-phone-feedback{position:absolute!important;width:1px!important;height:1px!important;
+  margin:-1px!important;padding:0!important;border:0!important;
+  overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important
+}
+@media(max-width:750px){
+  #centralShell>main .toolbar .chat-contact-title-row{gap:5px}
+  #centralShell>main .toolbar .copy-client-phone{padding:5px;min-width:26px;height:26px}
+  #centralShell>main .toolbar .copy-client-phone-label{display:none}
+}

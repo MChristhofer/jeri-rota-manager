@@ -99,6 +99,76 @@
     $('status').className = 'status ' + type;
   }
   function validPhone(value) { return /^[0-9]{10,15}$/.test(value); }
+  // Copia somente o número completo, sem nome ou caracteres adicionais.
+  // Não altera o estado do atendimento ou realiza chamadas à API.
+  let copyPhoneRequest = 0;
+  const copyPhoneButton = $('copyClientPhone');
+  const copyPhoneLabel = $('copyClientPhoneLabel');
+  const copyPhoneFeedback = $('copyClientPhoneFeedback');
+  function syncCopyClientPhone() {
+    const available = validPhone(selected);
+    copyPhoneButton.hidden = !available;
+    copyPhoneButton.disabled = !available;
+    copyPhoneButton.dataset.phone = available ? selected : '';
+    copyPhoneLabel.textContent = 'Copiar';
+    copyPhoneButton.classList.remove('copied', 'copy-failed');
+    copyPhoneFeedback.textContent = '';
+  }
+  async function copyPhoneToClipboard(phone) {
+    // Clipboard API é a via principal. Em navegadores antigos, usa uma seleção
+    // temporária sem tocar no campo da mensagem do cliente.
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(phone);
+        return true;
+      } catch (_) {
+        // Em contextos sem permissão, tenta o método tradicional.
+      }
+    }
+    const field = document.createElement('textarea');
+    field.value = phone;
+    field.readOnly = true;
+    field.setAttribute('aria-hidden', 'true');
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    field.style.left = '-9999px';
+    const focused = document.activeElement;
+    document.body.append(field);
+    field.focus();
+    field.select();
+    let success = false;
+    try {
+      success = document.execCommand('copy');
+    } catch (_) {
+      success = false;
+    } finally {
+      field.remove();
+      if (focused && typeof focused.focus === 'function') focused.focus({preventScroll:true});
+    }
+    return success;
+  }
+  copyPhoneButton.addEventListener('click', async () => {
+    const phone = selected;
+    if (!validPhone(phone) || copyPhoneButton.disabled) return;
+    const requestId = ++copyPhoneRequest;
+    copyPhoneButton.disabled = true;
+    let copied = false;
+    try {
+      copied = await copyPhoneToClipboard(phone);
+    } catch (_) {
+      copied = false;
+    }
+    // Não aplicar feedback a outro cliente após troca de conversa.
+    if (requestId !== copyPhoneRequest || selected !== phone) return;
+    copyPhoneButton.disabled = false;
+    copyPhoneButton.classList.toggle('copied', copied);
+    copyPhoneButton.classList.toggle('copy-failed', !copied);
+    copyPhoneLabel.textContent = copied ? 'Copiado' : 'Tentar';
+    copyPhoneFeedback.textContent = copied
+      ? 'Número completo do cliente copiado.'
+      : 'Não foi possível copiar automaticamente. Selecione e copie o telefone pelas opções avançadas.';
+  });
+
   function setDisabled() {
     $('take').disabled = !selected || busy || human;
     $('take').hidden = !selected || human;
@@ -682,6 +752,10 @@
       $('attachmentMenu').setAttribute('aria-expanded', 'false');
     }
     selected = phone;
+    if (changingConversation) {
+      copyPhoneRequest++;
+      syncCopyClientPhone();
+    }
     if (!silent) showChat();
     $('phone').value = phone;
     const contact = leads.find(l => String(l.telefone_whatsapp) === phone);
@@ -991,6 +1065,7 @@
     contactPhotoCache.clear();
     releaseContactPreview();
   });
+  syncCopyClientPhone();
   setDisabled();
   updateMobileView();
   boot();
