@@ -460,3 +460,17 @@ body>.central-global-header{display:none!important}
   #centralShell>main .toolbar .copy-client-phone{padding:5px;min-width:26px;height:26px}
   #centralShell>main .toolbar .copy-client-phone-label{display:none}
 }
+
+/* Lista de modelos de WhatsApp liberados no Render. */
+#advancedTools #templateSelect{
+  flex:1;min-width:0;width:100%;min-height:43px;
+  padding:10px 35px 10px 12px;border:1px solid #d5dfe4;border-radius:10px;
+  color:#17314b;background:#fff;font:inherit;font-size:13px;
+  cursor:pointer;text-overflow:ellipsis
+}
+#advancedTools #templateSelect:disabled{cursor:default;color:#788994;background:#f4f6f7}
+#advancedTools .template-help{font-size:11px;line-height:1.45;color:#6b7e8c}
+#advancedTools #templateManualRow[hidden]{display:none!important}
+@media(max-width:750px){
+  #advancedTools #templateSelect{min-height:43px;font-size:12px}
+}

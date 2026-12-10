@@ -40,7 +40,7 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
 .voucher-preview-actions{justify-content:flex-end}
 #pdfPickerLabel:has(input:disabled){opacity:.5;cursor:not-allowed!important}
 </style>
-<link rel="stylesheet" href="atendimento-whatsapp.css?v=20261208-copy-phone-1">
+<link rel="stylesheet" href="atendimento-whatsapp.css?v=20261210-models-1">
 </head>
 <body>
 <header class="central-global-header"><div><b>JERI ROTA</b> <small>MANAGER / CENTRAL</small></div><a class="back" href="index.html">← Voltar ao sistema</a></header>
@@ -171,8 +171,14 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
     <div class="advanced-tools-body">
       <div class="row"><input id="phone" inputmode="numeric" placeholder="DDI + DDD + número" aria-label="Telefone do cliente"><button id="openPhone" type="button">Abrir número</button></div>
       <div class="row">
-        <input id="templateName" value="jeri_rota_confirmacao_reserva_copiaridioma" placeholder="Modelo aprovado da Meta" aria-label="Nome exato do modelo aprovado" title="Modelo de confirmação de reserva aprovado na Meta">
+        <select id="templateSelect" aria-label="Escolher modelo autorizado para envio">
+          <option value="">Carregando modelos...</option>
+        </select>
         <button id="sendTemplate" type="button">Iniciar com modelo</button>
+      </div>
+      <div id="templateHelp" class="template-help muted" role="status" aria-live="polite">Escolha um modelo habilitado no Render.</div>
+      <div id="templateManualRow" class="row" hidden>
+        <input id="templateName" value="jeri_rota_confirmacao_reserva_copiaridioma" placeholder="Nome exato configurado no Render" aria-label="Nome do modelo (alternativa manual)">
       </div>
       <label class="muted consent-label"><input id="consent" type="checkbox"> Confirmo que o cliente autorizou o contato</label>
     </div>
@@ -212,6 +218,6 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="central-config.js"></script>
-<script src="atendimento.js?v=20261208-copy-phone-1"></script>
+<script src="atendimento.js?v=20261210-models-1"></script>
 <script src="jeri-rota-push.js?v=20261118-push-1"></script>
 </body></html>

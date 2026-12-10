@@ -869,9 +869,53 @@
     await request('/central/mensagens', { method:'POST', body: {telefone:selected, texto} });
     $('message').value = '';
   }));
+  let modelPickerMode = 'loading';
+  async function loadTemplateOptions() {
+    const select = $('templateSelect');
+    const info = $('templateHelp');
+    const manual = $('templateManualRow');
+    const previouslySelected = select.value;
+    select.replaceChildren(new Option('Carregando modelos...', ''));
+    select.disabled = true;
+    modelPickerMode = 'loading';
+    try {
+      const result = await request('/central/modelos-disponiveis');
+      const names = Array.isArray(result.modelos)
+        ? [...new Set(result.modelos.filter(name => typeof name === 'string' && /^[a-z0-9_]{1,100}$/.test(name)))]
+        : [];
+      select.replaceChildren();
+      if (!names.length) {
+        select.append(new Option('Nenhum modelo autorizado no Render', ''));
+        modelPickerMode = 'empty';
+        info.textContent = 'Configure CENTRAL_TEMPLATE_NAMES no Render para liberar modelos. Não é possível enviar sem autorização.';
+        manual.hidden = true;
+      } else {
+        for (const name of names) select.append(new Option(name.replace(/_/g, ' '), name));
+        const candidate = names.includes(previouslySelected) ? previouslySelected
+          : names.includes($('templateName').value.trim()) ? $('templateName').value.trim()
+          : names[0];
+        select.value = candidate;
+        select.disabled = false;
+        modelPickerMode = 'ready';
+        manual.hidden = true;
+        info.textContent = names.length === 1 ? '1 modelo disponível para envio.' : names.length + ' modelos disponíveis para envio.';
+      }
+    } catch (error) {
+      // Em versões mistas do deploy, preservar o fluxo manual existente.
+      select.replaceChildren(new Option('Lista indisponível; digite o modelo abaixo', ''));
+      modelPickerMode = 'fallback';
+      manual.hidden = false;
+      info.textContent = 'Não foi possível carregar as opções. Use o nome técnico que já está autorizado no Render.';
+    }
+  }
+  $('advancedTools').addEventListener('toggle', () => {
+    if ($('advancedTools').open && modelPickerMode !== 'ready') loadTemplateOptions().catch(() => {});
+  });
   $('sendTemplate').addEventListener('click', () => action(async () => {
-    const nome = $('templateName').value.trim();
-    if (!/^[a-z0-9_]{1,100}$/.test(nome)) throw Error('Informe o nome exato do modelo aprovado.');
+    if (modelPickerMode === 'loading') throw Error('Aguarde o carregamento dos modelos.');
+    if (modelPickerMode === 'empty') throw Error('Nenhum modelo liberado em CENTRAL_TEMPLATE_NAMES no Render.');
+    const nome = (modelPickerMode === 'ready' ? $('templateSelect').value : $('templateName').value).trim();
+    if (!/^[a-z0-9_]{1,100}$/.test(nome)) throw Error('Escolha um modelo válido para iniciar contato.');
     if (!$('consent').checked) throw Error('Confirme o consentimento do cliente para iniciar contato.');
     await request('/central/modelos', { method:'POST', body: {telefone:selected, nome, idioma:'pt_BR', consentimento_confirmado:true} });
     $('consent').checked = false;
@@ -1051,6 +1095,7 @@
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { location.replace('login.html?next=atendimento.html'); return; }
     if (!api) { status('Central em preparação: configure o endereço do servidor após os testes.', 'error'); $('leads').textContent = 'Módulo ainda não conectado.'; return; }
+    loadTemplateOptions().catch(() => {});
     try { await refreshLeads(); status('Central pronta para consulta.', 'ok'); }
     catch (e) { status(e.message, 'error'); }
     setInterval(() => {
