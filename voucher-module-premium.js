@@ -2,6 +2,8 @@
   'use strict';
   const client=window.jeriSupabase,premium=window.JeriVoucherPremium,exporter=window.JeriVoucherPremiumExport;if(!client||!premium||!exporter)return;
   const esc=premium.escapeHtml,fmtDate=value=>value?new Intl.DateTimeFormat('pt-BR',{dateStyle:'medium'}).format(new Date(String(value).length===10?`${value}T12:00:00`:value)):'A definir';let vouchers=[];
+  const OP_META_PREFIX='JR_OP_V1:';
+  const operationalMeta=value=>{if(!String(value||'').startsWith(OP_META_PREFIX))return{};try{return JSON.parse(decodeURIComponent(String(value).slice(OP_META_PREFIX.length)))}catch{return{}}};
   function ensureVoucherNav(){const root=document.querySelector('.main-nav');if(!root)return;let item=[...root.querySelectorAll('.nav-item')].find(node=>node.dataset.section==='vouchers');if(!item){item=document.createElement('button');item.type='button';item.className='nav-item';item.dataset.section='vouchers';item.innerHTML='<span>◇</span> Vouchers';item.addEventListener('click',()=>setSection('vouchers'))}const services=[...root.querySelectorAll('.nav-item')].find(node=>node.dataset.section==='servicos');if(services){if(services.nextSibling!==item)root.insertBefore(item,services.nextSibling)}else if(!item.isConnected)root.appendChild(item)}
   ensureVoucherNav();const navRoot=document.querySelector('.main-nav');if(navRoot)new MutationObserver(ensureVoucherNav).observe(navRoot,{childList:true});
   const reservationsList=()=>{try{return reservations}catch{return JSON.parse(localStorage.getItem('jeri-rota-manager-reservas-v1')||'[]')}},servicesList=()=>JSON.parse(localStorage.getItem('jeri-rota-manager-reservation-services-v1')||'[]'),publicUrl=voucher=>`${location.origin}${location.pathname.replace(/[^/]*$/,'')}v/${encodeURIComponent(voucher.validation_token)}`;
@@ -49,6 +51,7 @@
     const occurrences=[];
     baseItems.forEach(item=>{
       const entry=catalog.get(String(item.serviceCatalogId))||{};
+      const meta=operationalMeta(item.responsible);
       const title=item.title||item.service||item.tour||entry.name||reservation.service||'Serviço';
       const modality=item.modality||entry.modality||'';
       const vehicle=entry.vehicle_type||item.vehicle||'';
@@ -66,14 +69,14 @@
         // Serviço "Somente volta" já possui embarque e desembarque próprios.
         // Não inventar uma ida usando a data geral da reserva e não inverter os locais.
         occurrences.push({
-          title,title_i18n:item.title_i18n||item.titles||{},date:returnDate,time:item.endTime||item.returnTime||item.return_time||item.startTime||item.time||'',
+          title,title_i18n:item.title_i18n||item.titles||{},date:returnDate,time:item.endTime||item.returnTime||item.return_time||meta.endTime||meta.returnTime||item.startTime||item.time||meta.startTime||'',
           modality,vehicle,boarding,dropoff,leg:'VOLTA',image_path:imagePath,
           image_url:imageUrl||premium.fallbackImage(title)
         });
       }else{
         if(outboundDate||(!returnDate&&reservation.date)){
           occurrences.push({
-            title,title_i18n:item.title_i18n||item.titles||{},date:outboundDate||reservation.date,time:item.startTime||item.time||'',modality,vehicle,
+            title,title_i18n:item.title_i18n||item.titles||{},date:outboundDate||reservation.date,time:item.startTime||item.departureTime||item.time||meta.startTime||meta.departureTime||'',modality,vehicle,
             boarding,dropoff,leg:mode==='daytrip'?'BATE E VOLTA':(isTransfer||mode==='roundtrip'?'IDA':'SERVIÇO'),
             image_path:imagePath,image_url:imageUrl
           });
@@ -83,7 +86,7 @@
             // Em ida e volta no MESMO serviço, a volta reutiliza o trecho invertido.
             // Serviços de volta cadastrados separadamente entram no ramo "return" acima
             // e preservam exatamente os locais informados no cadastro.
-            title,title_i18n:item.title_i18n||item.titles||{},date:returnDate,time:item.endTime||item.returnTime||item.return_time||item.startTime||item.time||'',
+            title,title_i18n:item.title_i18n||item.titles||{},date:returnDate,time:item.endTime||item.returnTime||item.return_time||meta.endTime||meta.returnTime||item.startTime||item.time||meta.startTime||'',
             modality,vehicle,boarding:dropoff,dropoff:boarding,leg:'VOLTA',image_path:imagePath,
             image_url:imageUrl||premium.fallbackImage(title)
           });
