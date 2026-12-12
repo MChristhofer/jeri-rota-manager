@@ -563,3 +563,18 @@ body>.central-global-header{display:none!important}
 #leads .inbox-lead.has-unread .inbox-lead-time{
   color:#147961;font-weight:700;
 }
+
+/* Aviso de janela do WhatsApp; informativo, sem alterar permissões de envio. */
+#centralShell>main .toolbar #windowCountdown{
+  display:inline-flex;align-items:center;max-width:100%;width:max-content;
+  font-size:10px;line-height:1.35;font-weight:650;
+  padding:3px 8px;border-radius:7px;
+  background:#edf7f3;color:#17674d;
+  white-space:normal;overflow-wrap:anywhere;
+}
+#centralShell>main .toolbar #windowCountdown[hidden]{display:none!important}
+#centralShell>main .toolbar #windowCountdown.warning{background:#fff3df;color:#8c5a10}
+#centralShell>main .toolbar #windowCountdown.closed{background:#f1f2f5;color:#596575}
+@media(max-width:750px){
+  #centralShell>main .toolbar #windowCountdown{font-size:9px;padding:3px 6px}
+}

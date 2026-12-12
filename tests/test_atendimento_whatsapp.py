@@ -45,8 +45,8 @@ class CentralVisualTests(unittest.TestCase):
         self.assertEqual(set(), expected - set(self.parser.ids))
 
     def test_assets_and_css_balance(self):
-        self.assertIn("atendimento-whatsapp.css?v=20261212-unread-1", self.html)
-        self.assertIn("atendimento.js?v=20261212-unread-1", self.html)
+        self.assertIn("atendimento-whatsapp.css?v=20261212-window-1", self.html)
+        self.assertIn("atendimento.js?v=20261212-window-1", self.html)
         self.assertEqual(self.css.count("{"), self.css.count("}"))
 
     def test_copy_phone_is_available_and_does_not_send_messages(self):
@@ -59,7 +59,7 @@ class CentralVisualTests(unittest.TestCase):
         self.assertIn("copyPhoneButton.addEventListener('click'", self.js)
         self.assertIn("syncCopyClientPhone()", self.js)
         self.assertIn("copy-client-phone", self.css)
-        self.assertIn('atendimento.js?v=20261212-unread-1', self.html)
+        self.assertIn('atendimento.js?v=20261212-window-1', self.html)
 
     def test_selectable_whatsapp_templates(self):
         for name in ("templateSelect", "templateName", "templateManualRow", "templateHelp", "sendTemplate", "consent"):
@@ -69,8 +69,8 @@ class CentralVisualTests(unittest.TestCase):
         self.assertIn("modelPickerMode === 'ready'", self.js)
         self.assertIn("CENTRAL_TEMPLATE_NAMES", self.js)
         self.assertIn("/central/modelos", self.js)
-        self.assertIn('atendimento.js?v=20261212-unread-1', self.html)
-        self.assertIn('atendimento-whatsapp.css?v=20261212-unread-1', self.html)
+        self.assertIn('atendimento.js?v=20261212-window-1', self.html)
+        self.assertIn('atendimento-whatsapp.css?v=20261212-window-1', self.html)
 
     def test_composer_remains_visible_after_advanced_options_close(self):
         self.assertIn("window.visualViewport?.addEventListener('resize', resizeChatMessageField)", self.js)
@@ -81,7 +81,7 @@ class CentralVisualTests(unittest.TestCase):
         self.assertIn("overflow-y:visible", self.css)
         self.assertIn("grid-template-rows:max-content", self.css)
         self.assertIn("max-height:min(292px,43dvh)", self.css)
-        self.assertIn("atendimento.js?v=20261212-unread-1", self.html)
+        self.assertIn("atendimento.js?v=20261212-window-1", self.html)
 
     def test_multiline_message_field_expands_and_resets(self):
         self.assertIn('id="message" rows="1"', self.html)
@@ -94,7 +94,7 @@ class CentralVisualTests(unittest.TestCase):
         self.assertIn("align-items:flex-end", self.css)
         self.assertIn("max-height:min(200px,30dvh)", self.css)
         self.assertIn("if (event.key === 'Enter' && !event.shiftKey", self.js)
-        self.assertIn("atendimento.js?v=20261212-unread-1", self.html)
+        self.assertIn("atendimento.js?v=20261212-window-1", self.html)
 
     def test_conversations_sorted_by_latest_activity_not_waiting_priority(self):
         self.assertIn("conversationActivityTime(lead)", self.js)
@@ -102,7 +102,7 @@ class CentralVisualTests(unittest.TestCase):
         self.assertIn("conversationActivityTime(b) - conversationActivityTime(a)", self.js)
         self.assertNotIn("a.aguardando ? -1 : 1", self.js)
         self.assertIn("root.scrollTop = previousScroll <= 12 ? 0 : previousScroll", self.js)
-        self.assertIn("atendimento.js?v=20261212-unread-1", self.html)
+        self.assertIn("atendimento.js?v=20261212-window-1", self.html)
 
     def test_unread_badges_and_explicit_read_receipt(self):
         self.assertIn("Number(l.nao_lidas || 0)", self.js)
@@ -114,7 +114,20 @@ class CentralVisualTests(unittest.TestCase):
         self.assertIn("'/lida'", self.js)
         self.assertIn("mensagem_id:last.id", self.js)
         self.assertIn("readRequests.get(phone) === last.id", self.js)
-        self.assertIn("atendimento.js?v=20261212-unread-1", self.html)
+        self.assertIn("atendimento.js?v=20261212-window-1", self.html)
+
+    def test_whatsapp_window_status_is_informational_only(self):
+        self.assertIn('id="windowCountdown"', self.html)
+        self.assertIn('function updateWindowCountdown()', self.js)
+        self.assertIn("setInterval(updateWindowCountdown, 60000)", self.js)
+        self.assertIn("data.janela_aberta", self.js)
+        self.assertIn("m.papel === 'user'", self.js)
+        self.assertIn("lastInboundAt + 24 * 60 * 60 * 1000", self.js)
+        self.assertIn("windowOpen = Boolean(data.janela_aberta)", self.js)
+        self.assertIn("!windowOpen || Boolean(recorder)", self.js)
+        self.assertIn("windowCountdown.warning", self.css)
+        self.assertIn("windowCountdown.closed", self.css)
+        self.assertIn("atendimento.js?v=20261212-window-1", self.html)
 
     def test_audio_and_server_actions_preserved(self):
         self.assertIn("fetchIncomingAudio(phone, row.id)", self.js)
@@ -136,7 +149,7 @@ class CentralVisualTests(unittest.TestCase):
         self.assertIn("getContactPhoto(phone, revision)", self.js)
         self.assertIn("classList.add('has-contact-photo')", self.js)
         self.assertIn("data:image/jpeg;base64,", self.js)
-        self.assertIn("20261212-unread-1", self.html)
+        self.assertIn("20261212-window-1", self.html)
         # Não é seguro enviar fotos de clientes a hosts públicos.
         self.assertNotIn("storage/v1/object/public", self.js)
 

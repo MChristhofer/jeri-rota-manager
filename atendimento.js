@@ -169,6 +169,42 @@
       : 'Não foi possível copiar automaticamente. Selecione e copie o telefone pelas opções avançadas.';
   });
 
+  // Aviso exclusivamente visual: a autorização de envio continua sendo
+  // decidida pelo backend e pela Meta, nunca pelo relógio do navegador.
+  let lastInboundAt = null;
+  function updateWindowCountdown() {
+    const badge = $('windowCountdown');
+    if (!selected) {
+      badge.hidden = true;
+      badge.textContent = '';
+      return;
+    }
+    badge.hidden = false;
+    badge.className = 'window-countdown';
+    if (!windowOpen) {
+      badge.classList.add('closed');
+      badge.textContent = 'Janela de 24h fechada · Retome com modelo aprovado e consentimento';
+      return;
+    }
+    if (!lastInboundAt) {
+      badge.textContent = 'Janela aberta · Prazo exato indisponível';
+      return;
+    }
+    const remaining = lastInboundAt + 24 * 60 * 60 * 1000 - Date.now();
+    if (remaining <= 0) {
+      badge.classList.add('warning');
+      badge.textContent = 'Janela possivelmente expirada · Confirme antes de enviar';
+      return;
+    }
+    const totalMinutes = Math.ceil(remaining / 60000);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    if (remaining <= 2 * 60 * 60 * 1000) badge.classList.add('warning');
+    badge.textContent = 'Janela de 24h · ' + hours + 'h ' +
+      String(minutes).padStart(2, '0') + 'min restantes' +
+      (remaining <= 2 * 60 * 60 * 1000 ? ' · Próxima do encerramento' : '');
+  }
+  setInterval(updateWindowCountdown, 60000);
   function setDisabled() {
     $('take').disabled = !selected || busy || human;
     $('take').hidden = !selected || human;
@@ -805,6 +841,8 @@
     if (changingConversation) {
       copyPhoneRequest++;
       syncCopyClientPhone();
+      lastInboundAt = null;
+      $('windowCountdown').hidden = true;
     }
     if (!silent) showChat();
     $('phone').value = phone;
@@ -827,6 +865,12 @@
       if (requestId !== openRequestId || selected !== phone) return;
       human = Boolean(data.humano);
       windowOpen = Boolean(data.janela_aberta);
+      const incoming = (data.mensagens || []).filter(m => m.papel === 'user' && m.criado_em);
+      lastInboundAt = incoming.reduce((latest, m) => {
+        const time = Date.parse(m.criado_em);
+        return Number.isFinite(time) ? Math.max(latest || 0, time) : latest;
+      }, null);
+      updateWindowCountdown();
       renderMessages(data.mensagens || [], phone);
       if (isChatVisible()) acknowledgeConversation(phone, data.mensagens || []).catch(() => {});
       setDisabled();
