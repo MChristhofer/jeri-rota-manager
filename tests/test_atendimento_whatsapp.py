@@ -136,7 +136,7 @@ class CentralVisualTests(unittest.TestCase):
         self.assertIn("getContactPhoto(phone, revision)", self.js)
         self.assertIn("classList.add('has-contact-photo')", self.js)
         self.assertIn("data:image/jpeg;base64,", self.js)
-        self.assertIn("20261212-composer-2", self.html)
+        self.assertIn("20261212-unread-1", self.html)
         # Não é seguro enviar fotos de clientes a hosts públicos.
         self.assertNotIn("storage/v1/object/public", self.js)
 
