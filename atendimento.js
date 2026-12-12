@@ -482,6 +482,8 @@
     if (adChip) adChip.textContent = 'Meta Ads (' + adCount + ')';
     const filter = $('search').value.trim().toLocaleLowerCase('pt-BR');
     const root = $('leads');
+    // Manter a posição do atendente ao sincronizar a lista a cada 15 segundos.
+    const previousScroll = root.scrollTop;
     root.replaceChildren();
     const visible = leads.filter(l => {
       const name = String(l.nome || '').trim().toLocaleLowerCase('pt-BR');
@@ -504,12 +506,19 @@
       return;
     }
     const fragment = document.createDocumentFragment();
-    const ordered = [...visible].sort((a,b) => {
-      if (Boolean(a.aguardando) !== Boolean(b.aguardando)) return a.aguardando ? -1 : 1;
-      if (a.aguardando && b.aguardando && Number(a.fila_prioridade||0) !== Number(b.fila_prioridade||0))
-        return Number(b.fila_prioridade||0) - Number(a.fila_prioridade||0);
-      return new Date(b.ultima_mensagem_em || 0) - new Date(a.ultima_mensagem_em || 0);
-    });
+    // Igual ao WhatsApp: a última atividade vem sempre primeiro.
+    // "Aguardando"/"Prioritário" continua identificado pelo selo e pelo filtro,
+    // mas não mantém conversas antigas fixadas acima das mensagens novas.
+    function conversationActivityTime(lead) {
+      const times = [lead.ultima_previa_em, lead.ultima_mensagem_em]
+        .map(value => value ? Date.parse(value) : NaN)
+        .filter(Number.isFinite);
+      return times.length ? Math.max(...times) : 0;
+    }
+    const ordered = [...visible].sort((a,b) =>
+      conversationActivityTime(b) - conversationActivityTime(a) ||
+      String(a.telefone_whatsapp || '').localeCompare(String(b.telefone_whatsapp || ''))
+    );
     ordered.forEach(l => {
       const phone = String(l.telefone_whatsapp || '');
       const name = String(l.nome || '').trim();
@@ -563,6 +572,9 @@
       fragment.append(btn);
     });
     root.append(fragment);
+    // O topo acompanha as novidades; quem rolou para contatos antigos
+    // não é jogado para cima a cada sincronização automática.
+    root.scrollTop = previousScroll <= 12 ? 0 : previousScroll;
   }
   async function refreshLeads() {
     try {
