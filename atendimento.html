@@ -40,7 +40,7 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
 .voucher-preview-actions{justify-content:flex-end}
 #pdfPickerLabel:has(input:disabled){opacity:.5;cursor:not-allowed!important}
 </style>
-<link rel="stylesheet" href="atendimento-whatsapp.css?v=20261212-window-1">
+<link rel="stylesheet" href="atendimento-whatsapp.css?v=20261212-unread-fix-1">
 </head>
 <body>
 <header class="central-global-header"><div><b>JERI ROTA</b> <small>MANAGER / CENTRAL</small></div><a class="back" href="index.html">← Voltar ao sistema</a></header>
@@ -77,6 +77,7 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
  </label>
  <div class="inbox-filters" role="group" aria-label="Filtrar conversas">
    <button type="button" class="filter-chip active" data-filter="all" aria-pressed="true">Todas</button>
+   <button type="button" class="filter-chip" data-filter="unread" aria-pressed="false">Não lidas</button>
    <button type="button" class="filter-chip waiting-chip" data-filter="waiting" aria-pressed="false">Aguardando</button>
    <button type="button" class="filter-chip" data-filter="human" aria-pressed="false">Humano</button>
    <button type="button" class="filter-chip" data-filter="ai" aria-pressed="false">IA</button>
@@ -219,6 +220,6 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="central-config.js"></script>
-<script src="atendimento.js?v=20261212-window-1"></script>
+<script src="atendimento.js?v=20261212-unread-fix-1"></script>
 <script src="jeri-rota-push.js?v=20261118-push-1"></script>
 </body></html>
