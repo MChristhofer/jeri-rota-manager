@@ -538,6 +538,9 @@
     }
   }
   function renderLeads() {
+    const unreadConversations = leads.filter(l => Number(l.nao_lidas || 0) > 0).length;
+    const unreadChip = document.querySelector('.filter-chip[data-filter="unread"]');
+    if (unreadChip) unreadChip.textContent = unreadConversations ? 'Não lidas (' + unreadConversations + ')' : 'Não lidas';
     const pending = leads.filter(l => l.aguardando).length;
     const chip = document.querySelector('.filter-chip[data-filter="waiting"]');
     if (chip) chip.textContent = pending ? 'Aguardando (' + pending + ')' : 'Aguardando';
@@ -558,6 +561,7 @@
         inboxFilter === 'all' ||
         (inboxFilter === 'meta-ads' && isMetaAds(l)) ||
         (inboxFilter === 'human' && l.humano) ||
+        (inboxFilter === 'unread' && Number(l.nao_lidas || 0) > 0) ||
         (inboxFilter === 'waiting' && l.aguardando) ||
         (inboxFilter === 'ai' && !l.humano && !l.aguardando)
       );
@@ -610,12 +614,9 @@
       if (unread) {
         btn.classList.add('has-unread');
         btn.setAttribute('aria-label', unread + ' mensagens não lidas. Abrir conversa com ' + displayName);
-        const counter = document.createElement('span');
-        counter.className = 'inbox-unread-count';
-        counter.textContent = unread >= 99 ? '99+' : String(unread);
-        counter.title = unread + ' mensagens recebidas ainda não vistas nesta Central';
-        head.append(counter);
       }
+      const previewRow = document.createElement('span');
+      previewRow.className = 'inbox-lead-preview-row';
       const preview = document.createElement('span');
       preview.className = 'inbox-lead-preview';
       const last = String(l.ultima_previa || '').replace(/\s+/g, ' ').trim();
@@ -640,7 +641,15 @@
         footer.append(origin);
       }
       footer.append(mode);
-      body.append(head, preview, footer);
+      previewRow.append(preview);
+      if (unread) {
+        const counter = document.createElement('span');
+        counter.className = 'inbox-unread-count';
+        counter.textContent = unread >= 99 ? '99+' : String(unread);
+        counter.title = unread + ' mensagens recebidas ainda não vistas nesta Central';
+        previewRow.append(counter);
+      }
+      body.append(head, previewRow, footer);
       btn.append(avatar, body);
       btn.addEventListener('click', () => open(phone));
       fragment.append(btn);
