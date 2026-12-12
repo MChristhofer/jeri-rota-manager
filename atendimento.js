@@ -473,6 +473,34 @@
     return lead.origem_campanha === 'meta_click_to_whatsapp' &&
       /^[0-9]{6,40}$/.test(String(lead.origem_anuncio || ''));
   }
+  const readRequests = new Map();
+  let latestLoadedInbound = null;
+  function isChatVisible() {
+    return document.visibilityState === 'visible' &&
+      (!mobileMedia.matches || chatView);
+  }
+  async function acknowledgeConversation(phone, messages) {
+    if (!isChatVisible() || selected !== phone) return;
+    const last = [...messages].reverse().find(row => row.papel === 'user' && row.id);
+    if (!last) return;
+    if (readRequests.get(phone) === last.id) return;
+    readRequests.set(phone, last.id);
+    try {
+      await request('/central/conversas/' + encodeURIComponent(phone) + '/lida', {
+        method: 'POST', body: {mensagem_id:last.id}
+      });
+      if (selected === phone) {
+        const lead = leads.find(l => String(l.telefone_whatsapp) === phone);
+        if (lead && Number(lead.nao_lidas || 0) > 0) {
+          lead.nao_lidas = 0;
+          renderLeads();
+        }
+      }
+    } catch (_) {
+      if (readRequests.get(phone) === last.id) readRequests.delete(phone);
+      // Indicador não essencial: falha de confirmação não impede atendimento.
+    }
+  }
   function renderLeads() {
     const pending = leads.filter(l => l.aguardando).length;
     const chip = document.querySelector('.filter-chip[data-filter="waiting"]');
@@ -542,6 +570,16 @@
       time.textContent = inboxTime(l.ultima_previa_em || l.ultima_mensagem_em);
       if (l.ultima_previa_em) time.dateTime = l.ultima_previa_em;
       head.append(title, time);
+      const unread = Math.max(0, Math.min(99, Number(l.nao_lidas || 0) || 0));
+      if (unread) {
+        btn.classList.add('has-unread');
+        btn.setAttribute('aria-label', unread + ' mensagens não lidas. Abrir conversa com ' + displayName);
+        const counter = document.createElement('span');
+        counter.className = 'inbox-unread-count';
+        counter.textContent = unread >= 99 ? '99+' : String(unread);
+        counter.title = unread + ' mensagens recebidas ainda não vistas nesta Central';
+        head.append(counter);
+      }
       const preview = document.createElement('span');
       preview.className = 'inbox-lead-preview';
       const last = String(l.ultima_previa || '').replace(/\s+/g, ' ').trim();
@@ -790,6 +828,7 @@
       human = Boolean(data.humano);
       windowOpen = Boolean(data.janela_aberta);
       renderMessages(data.mensagens || [], phone);
+      if (isChatVisible()) acknowledgeConversation(phone, data.mensagens || []).catch(() => {});
       setDisabled();
       if (!silent) status('Conversa carregada.', 'ok');
     } catch (error) {
@@ -1152,6 +1191,9 @@
       }
     }, 15000);
   }
+  document.addEventListener('visibilitychange', () => {
+    if (isChatVisible() && selected) open(selected, {silent:true}).catch(() => {});
+  });
   window.addEventListener('pagehide', () => {
     for (const item of contactPhotoCache.values()) URL.revokeObjectURL(item.url);
     contactPhotoCache.clear();
