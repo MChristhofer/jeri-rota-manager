@@ -40,7 +40,7 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
 .voucher-preview-actions{justify-content:flex-end}
 #pdfPickerLabel:has(input:disabled){opacity:.5;cursor:not-allowed!important}
 </style>
-<link rel="stylesheet" href="atendimento-whatsapp.css?v=20261212-unread-1">
+<link rel="stylesheet" href="atendimento-whatsapp.css?v=20261212-window-1">
 </head>
 <body>
 <header class="central-global-header"><div><b>JERI ROTA</b> <small>MANAGER / CENTRAL</small></div><a class="back" href="index.html">← Voltar ao sistema</a></header>
@@ -127,6 +127,7 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
       <span id="copyClientPhoneFeedback" class="copy-phone-feedback" role="status" aria-live="polite" aria-atomic="true"></span>
       <div id="mobileModeLabel" class="mobile-mode-label" aria-live="polite">Selecione uma conversa para começar</div>
       <div id="windowInfo" class="muted">As mensagens serão enviadas pelo número principal da Jeri Rota.</div>
+      <div id="windowCountdown" class="window-countdown" role="status" aria-live="off" hidden></div>
     </div>
   </div>
   <button id="take" class="chat-take-button" type="button" disabled>Assumir</button>
@@ -218,6 +219,6 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="central-config.js"></script>
-<script src="atendimento.js?v=20261212-unread-1"></script>
+<script src="atendimento.js?v=20261212-window-1"></script>
 <script src="jeri-rota-push.js?v=20261118-push-1"></script>
 </body></html>
