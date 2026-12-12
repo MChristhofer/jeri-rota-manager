@@ -1,5 +1,8 @@
-const test=require('node:test');const assert=require('node:assert/strict');const {calculate,validate,cents}=require('../propostas.js');
-test('entrada 50% e centavos',()=>{assert.deepEqual(calculate('950','50'),{total:95000,deposit:47500,balance:47500});assert.deepEqual(calculate('1.01','50'),{total:101,deposit:51,balance:50});});
-test('rejeita valores inválidos',()=>{for(const x of ['','0','-5','1.005','1e4','Infinity'])assert.throws(()=>cents(x));assert.throws(()=>calculate('950','101'));});
-test('proposta sem CPF e email',()=>{const result=validate({client:'Ana',origin:'Fortaleza',destination:'Jeri',service:'Privativo 4x4',date:'2027-01-15',validUntil:'2027-01-10',people:'2',amount:'950',deposit:'50'},'2026-12-06');assert.equal(result.total,95000);assert.equal(result.balance,47500);});
-test('validade e passageiros',()=>{const d={client:'Ana',origin:'Fortaleza',destination:'Jeri',service:'Privativo 4x4',date:'2027-01-15',validUntil:'2027-01-16',people:'2',amount:'950',deposit:'50'};assert.throws(()=>validate(d,'2026-12-06'));assert.throws(()=>validate({...d,validUntil:'2027-01-10',people:'0'},'2026-12-06'));});
+const test=require('node:test');const assert=require('node:assert/strict');const {calculate,validate,publicData}=require('../propostas.js');
+const s={type:'Transfer privativo 4x4',title:'Ida',date:'2027-01-15',people:'4',origin:'Fortaleza',destination:'Jeri',benefits:['Veículo exclusivo'],amount:'950',cost:'700'};
+const d={client:'Ana',validUntil:'2026-12-07',items:[s,{...s,title:'Retorno',date:'2027-01-20'}],discount:'100',deposit:'50',reviewsUrl:''};
+test('ida e volta, desconto, margem e sinal',()=>assert.deepEqual(calculate(d.items,'100','50'),{gross:190000,cut:10000,total:180000,deposit:90000,balance:90000,cost:140000,margin:40000}));
+test('centavos e custo desconhecido',()=>{assert.equal(calculate([{amount:'1.01',cost:''}],'0','50').deposit,51);assert.equal(calculate([{amount:'1.01',cost:''}],'0','50').margin,null);});
+test('sem CPF/email, valida cada trecho',()=>{assert.equal(validate(d,'2026-12-06').total,180000);assert.throws(()=>validate({...d,validUntil:'2027-01-16'},'2026-12-06'));assert.throws(()=>validate({...d,items:[{...s,type:'Transfer compartilhado 4x4'}]},'2026-12-06'));assert.throws(()=>validate({...d,reviewsUrl:'https://evil.example/'},'2026-12-06'));});
+test('bloqueia descontos e entradas inválidos',()=>{assert.throws(()=>calculate(d.items,'1900','50'));assert.throws(()=>calculate(d.items,'0','101'));});
+test('PDF não recebe custo, margem ou telefone',()=>{const p=publicData({...validate(d,'2026-12-06'),phone:'123'});assert.equal(p.cost,undefined);assert.equal(p.margin,undefined);assert.equal(p.phone,undefined);assert.equal(p.items[0].cost,undefined);});
