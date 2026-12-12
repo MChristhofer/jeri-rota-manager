@@ -474,3 +474,25 @@ body>.central-global-header{display:none!important}
 @media(max-width:750px){
   #advancedTools #templateSelect{min-height:43px;font-size:12px}
 }
+
+/* Digitação confortável: o campo aumenta ao escrever várias linhas.
+   Mantém anexos, microfone e botão de envio ancorados no rodapé. */
+#centralShell .composer-row{
+  align-items:flex-end;
+}
+#centralShell .composer-row #message{
+  max-height:min(200px,30dvh);
+  min-height:43px;
+  overflow-y:hidden;
+  overscroll-behavior:contain;
+  box-sizing:border-box;
+  scrollbar-width:thin;
+}
+#centralShell .composer-row #message:focus{
+  border-radius:16px;
+}
+@media(max-width:750px){
+  #centralShell .composer-row #message{
+    max-height:min(180px,30dvh);
+  }
+}

@@ -813,6 +813,19 @@
     await request('/central/modo', { method:'POST', body: {telefone:selected, humano:false} });
     human = false;
   }));
+  // A caixa cresce com o texto em vez de esconder as linhas digitadas.
+  // Mensagens longas permanecem navegáveis sem aumentar indefinidamente o composer.
+  const chatMessageField = $('message');
+  function resizeChatMessageField() {
+    chatMessageField.style.height = 'auto';
+    const limit = Math.min(200, Math.max(96, Math.floor(window.innerHeight * 0.30)));
+    const target = Math.min(chatMessageField.scrollHeight, limit);
+    chatMessageField.style.height = target + 'px';
+    chatMessageField.style.overflowY = chatMessageField.scrollHeight > target + 2 ? 'auto' : 'hidden';
+  }
+  chatMessageField.addEventListener('input', resizeChatMessageField);
+  window.addEventListener('resize', resizeChatMessageField);
+  resizeChatMessageField();
   $('message').addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
@@ -868,6 +881,7 @@
     if (!texto) throw Error('Escreva uma mensagem.');
     await request('/central/mensagens', { method:'POST', body: {telefone:selected, texto} });
     $('message').value = '';
+    resizeChatMessageField();
   }));
   let modelPickerMode = 'loading';
   async function loadTemplateOptions() {
