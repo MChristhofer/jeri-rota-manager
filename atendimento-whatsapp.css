@@ -542,3 +542,24 @@ body>.central-global-header{display:none!important}
     padding:11px 12px;
   }
 }
+
+/* Alertas de mensagens recebidas ainda não abertas pelo atendente. */
+#leads .inbox-lead.has-unread{
+  background:#f6faf9;
+}
+#leads .inbox-lead.has-unread .inbox-lead-head strong,
+#leads .inbox-lead.has-unread .inbox-lead-preview{
+  color:#193b3f;font-weight:750;
+}
+#leads .inbox-lead.has-unread.active{
+  background:#e8eff3;
+}
+#leads .inbox-lead-head .inbox-unread-count{
+  flex:none;display:inline-flex;align-items:center;justify-content:center;
+  min-width:21px;height:21px;padding:0 6px;border-radius:999px;
+  background:#138568;color:#fff;font-size:11px;font-weight:800;
+  line-height:1;box-shadow:0 1px 2px #123d3020;
+}
+#leads .inbox-lead.has-unread .inbox-lead-time{
+  color:#147961;font-weight:700;
+}
