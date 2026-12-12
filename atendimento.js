@@ -817,14 +817,26 @@
   // Mensagens longas permanecem navegáveis sem aumentar indefinidamente o composer.
   const chatMessageField = $('message');
   function resizeChatMessageField() {
+    // Corrige o antigo limite de 100px e o scroll que cortava o início do rascunho.
+    // Mede a altura natural ANTES de aplicar o limite. A área de envio expande para cima.
+    const isMobile = window.matchMedia('(max-width:750px)').matches;
+    const viewportHeight = window.visualViewport?.height || window.innerHeight;
+    const maxHeight = Math.max(92, Math.min(isMobile ? 210 : 292,
+      Math.floor(viewportHeight * (isMobile ? 0.35 : 0.43))));
     chatMessageField.style.height = 'auto';
-    const limit = Math.min(200, Math.max(96, Math.floor(window.innerHeight * 0.30)));
-    const target = Math.min(chatMessageField.scrollHeight, limit);
-    chatMessageField.style.height = target + 'px';
-    chatMessageField.style.overflowY = chatMessageField.scrollHeight > target + 2 ? 'auto' : 'hidden';
+    chatMessageField.style.maxHeight = maxHeight + 'px';
+    const naturalHeight = chatMessageField.scrollHeight;
+    const targetHeight = Math.max(45, Math.min(naturalHeight, maxHeight));
+    chatMessageField.style.height = targetHeight + 'px';
+    chatMessageField.style.overflowY = naturalHeight > targetHeight + 2 ? 'auto' : 'hidden';
+    // O container havia ficado com scrollTop no fim ao fechar "Opções avançadas".
+    // Sem esse reset, o campo cresce, mas suas primeiras linhas ficam escondidas.
+    const composer = chatMessageField.closest('.composer');
+    if (composer && !$('advancedTools').open) composer.scrollTop = 0;
   }
   chatMessageField.addEventListener('input', resizeChatMessageField);
   window.addEventListener('resize', resizeChatMessageField);
+  window.visualViewport?.addEventListener('resize', resizeChatMessageField);
   resizeChatMessageField();
   $('message').addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
@@ -848,8 +860,17 @@
     if (details.open) {
       details.closest('.composer').scrollTop = details.closest('.composer').scrollHeight;
       details.querySelector('summary').focus();
+    } else {
+      details.closest('.composer').scrollTop = 0;
+      resizeChatMessageField();
     }
   }
+  $('advancedTools').addEventListener('toggle', () => {
+    if (!$('advancedTools').open) {
+      $('advancedTools').closest('.composer').scrollTop = 0;
+      resizeChatMessageField();
+    }
+  });
   $('advancedShortcut').addEventListener('click', toggleAdvancedTools);
   $('advancedHeader').addEventListener('click', toggleAdvancedTools);
 
