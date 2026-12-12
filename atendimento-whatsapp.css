@@ -496,3 +496,49 @@ body>.central-global-header{display:none!important}
     max-height:min(180px,30dvh);
   }
 }
+
+/* WhatsApp-like composer: the draft uses the height it needs instead of an
+   always single-line input. Prevent the parent scroll from cropping the top. */
+#centralShell .composer{
+  max-height:min(610px,72dvh);
+  grid-template-rows:max-content;
+  align-content:start;
+}
+#centralShell .composer:not(:has(#advancedTools[open])){
+  overflow-y:visible;
+}
+#centralShell .composer-row{
+  align-items:flex-end;
+  min-height:48px;
+  flex-shrink:0;
+}
+#centralShell .composer-row #message{
+  display:block;
+  flex:1 1 auto;
+  height:auto;
+  min-height:45px;
+  max-height:min(292px,43dvh);
+  padding:12px 15px;
+  line-height:1.5;
+  border-radius:18px;
+  overflow-x:hidden;
+  white-space:pre-wrap;
+  overflow-wrap:break-word;
+  resize:none;
+  box-sizing:border-box;
+}
+#centralShell .composer-row #attachmentMenu,
+#centralShell .composer-row #mic,
+#centralShell .composer-row #send{
+  flex-shrink:0;
+  align-self:flex-end;
+}
+@media(max-width:750px){
+  #centralShell .composer{
+    max-height:min(440px,63dvh);
+  }
+  #centralShell .composer-row #message{
+    max-height:min(210px,35dvh);
+    padding:11px 12px;
+  }
+}
