@@ -45,8 +45,8 @@ class CentralVisualTests(unittest.TestCase):
         self.assertEqual(set(), expected - set(self.parser.ids))
 
     def test_assets_and_css_balance(self):
-        self.assertIn("atendimento-whatsapp.css?v=20261210-models-1", self.html)
-        self.assertIn("atendimento.js?v=20261210-models-1", self.html)
+        self.assertIn("atendimento-whatsapp.css?v=20261212-composer-1", self.html)
+        self.assertIn("atendimento.js?v=20261212-composer-1", self.html)
         self.assertEqual(self.css.count("{"), self.css.count("}"))
 
     def test_copy_phone_is_available_and_does_not_send_messages(self):
@@ -59,7 +59,7 @@ class CentralVisualTests(unittest.TestCase):
         self.assertIn("copyPhoneButton.addEventListener('click'", self.js)
         self.assertIn("syncCopyClientPhone()", self.js)
         self.assertIn("copy-client-phone", self.css)
-        self.assertIn('atendimento.js?v=20261210-models-1', self.html)
+        self.assertIn('atendimento.js?v=20261212-composer-1', self.html)
 
     def test_selectable_whatsapp_templates(self):
         for name in ("templateSelect", "templateName", "templateManualRow", "templateHelp", "sendTemplate", "consent"):
@@ -69,8 +69,21 @@ class CentralVisualTests(unittest.TestCase):
         self.assertIn("modelPickerMode === 'ready'", self.js)
         self.assertIn("CENTRAL_TEMPLATE_NAMES", self.js)
         self.assertIn("/central/modelos", self.js)
-        self.assertIn('atendimento.js?v=20261210-models-1', self.html)
-        self.assertIn('atendimento-whatsapp.css?v=20261210-models-1', self.html)
+        self.assertIn('atendimento.js?v=20261212-composer-1', self.html)
+        self.assertIn('atendimento-whatsapp.css?v=20261212-composer-1', self.html)
+
+    def test_multiline_message_field_expands_and_resets(self):
+        self.assertIn('id="message" rows="1"', self.html)
+        self.assertIn("function resizeChatMessageField()", self.js)
+        self.assertIn("chatMessageField.addEventListener('input', resizeChatMessageField)", self.js)
+        self.assertIn("window.addEventListener('resize', resizeChatMessageField)", self.js)
+        self.assertIn("chatMessageField.scrollHeight", self.js)
+        self.assertIn("chatMessageField.style.overflowY", self.js)
+        self.assertIn("resizeChatMessageField();", self.js)
+        self.assertIn("align-items:flex-end", self.css)
+        self.assertIn("max-height:min(200px,30dvh)", self.css)
+        self.assertIn("if (event.key === 'Enter' && !event.shiftKey", self.js)
+        self.assertIn("atendimento.js?v=20261212-composer-1", self.html)
 
     def test_audio_and_server_actions_preserved(self):
         self.assertIn("fetchIncomingAudio(phone, row.id)", self.js)
@@ -92,7 +105,7 @@ class CentralVisualTests(unittest.TestCase):
         self.assertIn("getContactPhoto(phone, revision)", self.js)
         self.assertIn("classList.add('has-contact-photo')", self.js)
         self.assertIn("data:image/jpeg;base64,", self.js)
-        self.assertIn("20261210-models-1", self.html)
+        self.assertIn("20261212-composer-1", self.html)
         # Não é seguro enviar fotos de clientes a hosts públicos.
         self.assertNotIn("storage/v1/object/public", self.js)
 
