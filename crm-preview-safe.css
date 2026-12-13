@@ -22,3 +22,11 @@
 .jr-cp-actions button{font-size:12px}
 .jr-cp-actions span{font-size:11px;color:#82612b;text-align:right}
 @media(max-width:750px){.jr-crm-preview{width:100vw}.jr-cp-scroll{padding:14px}.jr-crm-preview-toggle{padding:7px 10px}}
+
+.jr-cp-section{color:#9b762e;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;padding-top:9px;border-top:1px solid #e6e9ed}
+#jrCpSource{font-size:11px;color:#926b2d}
+#jrCpStatus{font-size:12px;min-height:17px;color:#21604f;line-height:1.4}
+#jrCpSave{background:#0b233c;color:#fff;border:0;border-radius:9px;padding:12px 16px;font-weight:700;cursor:pointer;width:100%}
+#jrCpSave:disabled{opacity:.6}
+.jr-cp-actions{display:block}
+@media(max-width:400px){.jr-cp-grid{grid-template-columns:1fr}}
