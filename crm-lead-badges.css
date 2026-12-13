@@ -10,3 +10,13 @@
 #leads .inbox-lead .jr-crm-lead-quente{background:#fbe8e5;color:#ad4840;border-color:#efcbc6}
 #leads .inbox-lead .jr-crm-lead-fechado{background:#e0f3e8;color:#286c4d;border-color:#bde4cc}
 #leads .inbox-lead .jr-crm-lead-perdido{background:#edf0f3;color:#66717d;border-color:#d9dfe5}
+
+/* Filtros comerciais aditivos, independentes dos filtros do WhatsApp. */
+.jr-crm-filters{display:flex;flex-wrap:wrap;gap:5px;padding:8px 9px 9px;align-items:center;border-bottom:1px solid #ece8e0;background:#fff}
+.jr-crm-filter-heading{flex-basis:100%;font-size:9px;font-weight:800;letter-spacing:.10em;color:#a18249;padding:0 2px 3px}
+.jr-crm-filter-chip{font-size:10px!important;line-height:1.15!important;padding:6px 8px!important;border:1px solid #d8dfe5!important;border-radius:999px!important;background:#fff!important;color:#34485b!important;white-space:nowrap;min-height:0!important}
+.jr-crm-filter-chip[aria-pressed="true"]{background:#0b2b49!important;border-color:#0b2b49!important;color:#fff!important}
+.jr-crm-filter-chip:focus-visible{outline:2px solid #d3ab66;outline-offset:2px}
+#leads .inbox-lead[hidden]{display:none!important}
+.jr-crm-filter-empty{font-size:12px;color:#697484;padding:10px 14px;line-height:1.5}
+.jr-crm-filter-empty[hidden]{display:none!important}
