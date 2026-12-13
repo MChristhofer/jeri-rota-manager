@@ -2,33 +2,39 @@
 <html lang="pt-BR">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Propostas comerciais | Jeri Rota Manager</title>
-<link rel="icon" href="jeri-rota-mark.svg"><link rel="stylesheet" href="propostas.css?v=1">
+<link rel="icon" href="jeri-rota-mark.svg"><link rel="stylesheet" href="propostas.css?v=20261206-v2-review">
 </head><body style="visibility:hidden">
 <header class="top"><a href="index.html" class="back">← Manager</a><div class="brand"><img src="jeri-rota-mark.svg" alt=""><div>JERI ROTA<small>MANAGER · COMERCIAL</small></div></div><button id="logoutSystemButton" type="button">Sair</button></header>
 <main><p class="eyebrow">ATENDIMENTO COMERCIAL</p><h1>Propostas comerciais</h1><p>Crie e baixe uma proposta sem CPF, e-mail ou cadastro definitivo. Nenhuma reserva ou pagamento é lançado por este módulo.</p>
 <div class="workspace"><section class="panel"><h2>Dados da proposta</h2>
 <form id="proposalForm">
 <div class="fields">
-<label>Primeiro nome ou identificação do cliente<input name="client" required maxlength="80" autocomplete="off"></label>
-<label>WhatsApp (opcional)<input name="phone" type="tel" maxlength="25" autocomplete="off"></label>
-<label>Data da viagem<input name="date" type="date" required></label>
-<label>Quantidade de passageiros<input name="people" type="number" required min="1" max="100" step="1" value="2"></label>
-<label>Origem / embarque<input name="origin" required maxlength="100" placeholder="Aeroporto de Fortaleza"></label>
-<label>Destino / desembarque<input name="destination" required maxlength="100" placeholder="Jericoacoara"></label>
-<label>Modalidade<select name="service"><option>Privativo 4x4</option><option>Compartilhado 4x4</option><option>Privativo via praias</option><option>Transfer aeroportuário</option><option>Outro transfer</option></select></label>
-<label>Horário / voo (opcional)<input name="time" maxlength="70"></label>
-<label>Bagagens (opcional)<input name="luggage" maxlength="120"></label>
+<label>Nome ou identificação do cliente<input name="client" required maxlength="80" autocomplete="off"></label>
+<label>WhatsApp (opcional, uso interno)<input name="phone" type="tel" maxlength="25" autocomplete="off"></label>
 <label>Validade da proposta<input name="validUntil" type="date" required></label>
-<label>Valor total via Pix (R$)<input name="amount" type="number" min="0.01" max="999999.99" step="0.01" required></label>
-<label>Entrada (%)<input name="deposit" type="number" min="0" max="100" step="1" required value="50"></label>
-<label class="wide">Observações para o cliente<textarea name="notes" maxlength="350" rows="3" placeholder="Detalhes acordados, paradas, inclusões"></textarea></label>
+<label>Entrada na reserva (%)<input name="deposit" type="number" min="0" max="100" step="1" required value="50"></label>
 </div>
-<div class="money" aria-live="polite"><div>Total<strong id="total">—</strong></div><div>Entrada<strong id="deposit">—</strong></div><div>Saldo<strong id="balance">—</strong></div></div>
-<p class="help">Cartão: valor total e parcelas informados após simulação. Proposta sujeita à disponibilidade.</p>
-<div class="actions"><button class="primary" type="submit">Salvar nesta sessão</button><button id="download" type="button">Gerar PDF</button><button id="newProposal" type="button">Nova proposta</button></div>
+<div class="section-head"><h2>Itinerário e serviços</h2><button id="addService" type="button">+ Adicionar serviço</button></div>
+<div id="serviceList"></div>
+<div class="fields">
+<label>Desconto comercial (R$)<input name="discount" type="number" min="0" step="0.01" value="0" required></label>
+<label>Saldo restante<select name="balanceWhen"><option>No dia do primeiro serviço</option><option>Antes do primeiro serviço</option><option>Conforme condições acordadas</option></select></label>
+<label class="wide">Condição de cartão (opcional, após simulação)<input name="cardTerms" maxlength="180" placeholder="Deixe vazio para informar que depende de simulação"></label>
+<label class="wide">Observações para o cliente<textarea name="notes" maxlength="300" rows="3"></textarea></label>
+</div>
+<div class="section-head"><h2>Provas de credibilidade</h2></div>
+<p class="help">Selecione apenas fotos reais autorizadas que correspondam aos serviços. As fotos são salvas com a proposta. Links e registros são opcionais e devem estar verificados.</p>
+<div class="fields"><label>Foto externa (JPEG ou PNG)<input id="photoExterior" type="file" accept="image/jpeg,image/png"></label><label>Foto interna (JPEG ou PNG)<input id="photoInterior" type="file" accept="image/jpeg,image/png"></label>
+<label>Link oficial de avaliações Google<input name="reviewsUrl" type="url" maxlength="250" placeholder="https://..."></label><label>Registro Cadastur vigente (opcional)<input name="cadastur" maxlength="80"></label><label>CNPJ verificado (opcional)<input name="cnpj" maxlength="18"></label></div>
+<div id="photoPreview" class="photo-preview"></div>
+<div class="money" aria-live="polite"><div>Total via Pix<strong id="total">—</strong></div><div>Entrada<strong id="deposit">—</strong></div><div>Saldo<strong id="balance">—</strong></div></div>
+<div class="internal"><strong>Uso interno — não aparece no PDF</strong><p id="margin">Informe os custos de todos os serviços para calcular a margem.</p></div>
+<p class="help">Proposta sujeita à disponibilidade. Não confirma reserva nem pagamento.</p>
+<div class="actions"><button class="primary" type="submit">Salvar proposta</button><button id="preview" type="button">Visualizar PDF</button><button id="download" type="button">Baixar PDF</button><button id="newProposal" type="button">Nova proposta</button></div>
 <p id="message" role="status" aria-live="polite"></p>
 </form></section>
-<section class="panel"><h2>Propostas da sessão</h2><p class="help">Histórico temporário: não sincroniza entre dispositivos e é perdido ao sair ou atualizar a página. Baixe os PDFs para conservar os documentos.</p><div id="history"></div></section></div>
+<section class="panel"><h2>Histórico comercial</h2><p class="help">Propostas privadas vinculadas ao seu usuário. Alterações de uma proposta já enviada devem gerar uma nova versão.</p><label>Buscar<input id="search" placeholder="Nome, serviço ou referência"></label><div id="history"></div></section></div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="supabase-config.js"></script><script src="auth-guard.js?v=20261106-finance-only"></script><script src="propostas.js?v=1"></script>
+<dialog id="pdfDialog" aria-labelledby="previewTitle"><div class="section-head"><h2 id="previewTitle">Revisão do PDF</h2><button id="closePreview" type="button">Fechar</button></div><iframe id="pdfFrame" title="Prévia da proposta comercial"></iframe></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="supabase-config.js"></script><script src="auth-guard.js?v=20261106-finance-only"></script><script src="propostas.js?v=20261206-v2-review"></script>
 </body></html>
