@@ -798,19 +798,103 @@
     if (date.toDateString() === yesterday.toDateString()) return 'ONTEM';
     return date.toLocaleDateString('pt-BR', {day:'2-digit',month:'long',year:'numeric'});
   }
+  // Paginação sob demanda: não muda a consulta inicial nem o envio de mensagens.
+  let historicalRows = [];
+  let recentRows = [];
+  let historyHasMore = false;
+  let historyBusy = false;
+  let historyError = '';
+  function mergedHistory() {
+    const seen = new Set();
+    return [...historicalRows, ...recentRows]
+      .filter(row => {
+        const key = String(row.id || row.criado_em + '|' + row.papel + '|' + row.conteudo);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .sort((x,y) => Date.parse(x.criado_em) - Date.parse(y.criado_em));
+  }
+  function historyLoadControl() {
+    if (!historyHasMore && !historyError) return null;
+    const section = document.createElement('div');
+    section.className = 'history-load';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'history-load-button';
+    button.disabled = historyBusy;
+    button.textContent = historyBusy ? 'Carregando...' : 'Carregar mensagens anteriores';
+    button.addEventListener('click', loadPreviousMessages);
+    section.append(button);
+    if (historyError) {
+      const hint = document.createElement('span');
+      hint.className = 'history-load-error';
+      hint.textContent = historyError;
+      section.append(hint);
+    }
+    return section;
+  }
+  async function loadPreviousMessages() {
+    const phone = selected;
+    if (historyBusy || !historyHasMore || !validPhone(phone)) return;
+    const all = mergedHistory();
+    const first = all[0];
+    if (!first?.criado_em) return;
+    const requestPhone = phone;
+    const previousRoot = $('messages');
+    const heightBefore = previousRoot.scrollHeight;
+    const topBefore = previousRoot.scrollTop;
+    historyBusy = true;
+    historyError = '';
+    renderMessages(all,phone);
+    try {
+      const result = await request('/central/conversas/' + encodeURIComponent(phone) +
+        '/anteriores?antes=' + encodeURIComponent(first.criado_em));
+      if (selected !== requestPhone) return;
+      const older = Array.isArray(result.mensagens) ? result.mensagens : [];
+      historicalRows = [...older, ...historicalRows];
+      historyHasMore = result.tem_anteriores === true;
+      historyError = '';
+      renderMessages(mergedHistory(),phone);
+      // Ao inserir mensagens acima, manter a mesma mensagem visível na tela.
+      previousRoot.scrollTop = topBefore + previousRoot.scrollHeight - heightBefore;
+    } catch (error) {
+      if (selected === requestPhone) {
+        historyError = 'Não foi possível carregar. Tente novamente.';
+        renderMessages(mergedHistory(),phone);
+      }
+    } finally {
+      if (selected === requestPhone) {
+        historyBusy = false;
+        renderMessages(mergedHistory(),phone);
+      } else {
+        historyBusy = false;
+      }
+    }
+  }
   function renderMessages(rows, phone) {
     const root = $('messages');
     const keys = rows.map(messageSignature);
     const samePhone = displayedPhone === phone;
     const onlyAppend = samePhone && visibleMessageKeys.length <= keys.length &&
       visibleMessageKeys.every((key, i) => key === keys[i]);
-    if (onlyAppend && visibleMessageKeys.length === keys.length) return;
+    if (onlyAppend && visibleMessageKeys.length === keys.length) {
+      const previous = root.querySelector(':scope > .history-load');
+      if (previous) previous.remove();
+      const control = historyLoadControl();
+      if (control) root.prepend(control);
+      return;
+    }
     const atBottom = !samePhone || root.scrollHeight - root.clientHeight - root.scrollTop < 110;
     const previousTop = root.scrollTop;
     if (!samePhone) releaseIncomingAudio();
     displayedPhone = phone;
     const from = onlyAppend ? visibleMessageKeys.length : 0;
     if (!onlyAppend) root.replaceChildren();
+    if (!onlyAppend) {
+      const control = historyLoadControl();
+      if (control) root.append(control);
+    }
     if (!rows.length) {
       const empty = document.createElement('div');
       empty.className = 'empty';
@@ -848,6 +932,11 @@
     }
     selected = phone;
     if (changingConversation) {
+      historicalRows = [];
+      recentRows = [];
+      historyHasMore = false;
+      historyBusy = false;
+      historyError = '';
       copyPhoneRequest++;
       syncCopyClientPhone();
       lastInboundAt = null;
@@ -880,7 +969,9 @@
         return Number.isFinite(time) ? Math.max(latest || 0, time) : latest;
       }, null);
       updateWindowCountdown();
-      renderMessages(data.mensagens || [], phone);
+      recentRows = data.mensagens || [];
+      if (changingConversation) historyHasMore = recentRows.length >= 100;
+      renderMessages(mergedHistory(), phone);
       if (isChatVisible()) acknowledgeConversation(phone, data.mensagens || []).catch(() => {});
       setDisabled();
       if (!silent) status('Conversa carregada.', 'ok');
