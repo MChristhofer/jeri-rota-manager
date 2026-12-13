@@ -43,7 +43,7 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
 <link rel="stylesheet" href="atendimento-whatsapp.css?v=20261212-unread-fix-1">
 <link rel="stylesheet" href="central-history-pagination.css?v=20261213-1">
 <link rel="stylesheet" href="crm-preview-safe.css?v=20261213-2">
-<link rel="stylesheet" href="crm-lead-badges.css?v=20261213-2">
+<link rel="stylesheet" href="crm-lead-badges.css?v=20261213-3">
 </head>
 <body>
 <header class="central-global-header"><div><b>JERI ROTA</b> <small>MANAGER / CENTRAL</small></div><a class="back" href="index.html">← Voltar ao sistema</a></header>
@@ -86,6 +86,16 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
    <button type="button" class="filter-chip" data-filter="ai" aria-pressed="false">IA</button>
    <button type="button" class="filter-chip" data-filter="meta-ads" aria-pressed="false">Meta Ads (0)</button>
  </div>
+ <div class="jr-crm-filters" id="jrCrmFilters" role="group" aria-label="Filtrar por classificação comercial">
+   <span class="jr-crm-filter-heading">COMERCIAL</span>
+   <button type="button" class="jr-crm-filter-chip" data-crm-filter="todos" aria-pressed="true">Todos</button>
+   <button type="button" class="jr-crm-filter-chip" data-crm-filter="frio" aria-pressed="false">Frios</button>
+   <button type="button" class="jr-crm-filter-chip" data-crm-filter="morno" aria-pressed="false">Mornos</button>
+   <button type="button" class="jr-crm-filter-chip" data-crm-filter="quente" aria-pressed="false">Quentes</button>
+   <button type="button" class="jr-crm-filter-chip" data-crm-filter="fechado" aria-pressed="false">Fechados</button>
+   <button type="button" class="jr-crm-filter-chip" data-crm-filter="perdido" aria-pressed="false">Perdidos</button>
+ </div>
+ <p class="jr-crm-filter-empty" id="jrCrmFilterEmpty" hidden>Nenhuma conversa nesta classificação e nos filtros selecionados.</p>
  <details class="push-settings" id="pushSettings" aria-label="Notificações de mensagens">
    <summary class="push-title">Alertas no celular</summary>
    <div class="push-controls">
@@ -225,6 +235,6 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
 <script src="central-config.js"></script>
 <script src="atendimento.js?v=20261213-history-1"></script>
 <script defer src="crm-preview-safe.js?v=20261213-3"></script>
-<script defer src="crm-lead-badges.js?v=20261213-2"></script>
+<script defer src="crm-lead-badges.js?v=20261213-3"></script>
 <script src="jeri-rota-push.js?v=20261118-push-1"></script>
 </body></html>
