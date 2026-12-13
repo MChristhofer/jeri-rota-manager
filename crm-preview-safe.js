@@ -104,7 +104,12 @@
         const {data,error} = await client.from('jr_crm_contatos')
           .upsert(payload,{onConflict:'owner_id,telefone_whatsapp'}).select('id').single();
         if (error || !data?.id) throw error || Error('Gravação não confirmada');
-        if (token === requestNumber && getPhone() === phone) note('Ficha salva com sucesso.');
+        if (token === requestNumber && getPhone() === phone) {
+          note('Ficha salva com sucesso.');
+          window.dispatchEvent(new CustomEvent('jr-crm-saved', {detail: {
+            telefone_whatsapp: phone, temperatura: payload.temperatura, etapa: payload.etapa
+          }}));
+        }
       } catch (_) {
         if (token === requestNumber) note('Não foi possível salvar. Tente novamente.',true);
       } finally {
