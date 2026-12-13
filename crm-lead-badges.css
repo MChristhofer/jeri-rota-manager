@@ -20,3 +20,13 @@
 #leads .inbox-lead[hidden]{display:none!important}
 .jr-crm-filter-empty{font-size:12px;color:#697484;padding:10px 14px;line-height:1.5}
 .jr-crm-filter-empty[hidden]{display:none!important}
+
+/* A barra comercial faz parte fixa da coluna de conversas. */
+#centralShell>aside.central-inbox #jrCrmFilters{
+  display:flex!important;flex:none!important;width:100%!important;
+  flex-wrap:wrap!important;align-items:center;gap:5px;
+  padding:7px 9px 10px!important;min-height:0;
+  visibility:visible!important;opacity:1!important;
+}
+#centralShell>aside.central-inbox #jrCrmFilters .jr-crm-filter-heading{display:block!important;flex-basis:100%}
+#centralShell>aside.central-inbox #jrCrmFilterEmpty{flex:none}
