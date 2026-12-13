@@ -18,37 +18,21 @@
       ['todos','Todos'],['frio','Frios'],['morno','Mornos'],
       ['quente','Quentes'],['fechado','Fechados'],['perdido','Perdidos']
     ];
-    const filterBar = document.createElement('div');
-    filterBar.className = 'jr-crm-filters';
-    filterBar.setAttribute('role','group');
-    filterBar.setAttribute('aria-label','Filtrar conversas por classificação comercial');
-    const filterTitle = document.createElement('span');
-    filterTitle.className = 'jr-crm-filter-heading';
-    filterTitle.textContent = 'COMERCIAL';
-    filterBar.append(filterTitle);
+    const filterBar = document.getElementById('jrCrmFilters');
+    const emptyInfo = document.getElementById('jrCrmFilterEmpty');
     const buttons = new Map();
-    for (const [key,label] of filters) {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'jr-crm-filter-chip';
-      chip.textContent = label;
-      chip.dataset.crmFilter = key;
-      chip.setAttribute('aria-pressed',String(key === activeFilter));
-      chip.addEventListener('click',() => {
-        activeFilter = key;
-        for (const [name,button] of buttons)
-          button.setAttribute('aria-pressed',String(name===key));
-        scheduleDecorate();
-      });
-      buttons.set(key,chip);
-      filterBar.append(chip);
+    if (filterBar) {
+      for (const chip of filterBar.querySelectorAll('[data-crm-filter]')) {
+        const key = chip.dataset.crmFilter;
+        buttons.set(key,chip);
+        chip.addEventListener('click',() => {
+          activeFilter = key;
+          for (const [name,button] of buttons)
+            button.setAttribute('aria-pressed',String(name === key));
+          scheduleDecorate();
+        });
+      }
     }
-    root.parentNode.insertBefore(filterBar,root);
-    const emptyInfo = document.createElement('p');
-    emptyInfo.className = 'jr-crm-filter-empty';
-    emptyInfo.hidden = true;
-    emptyInfo.textContent = 'Nenhuma conversa nesta classificação e nos filtros selecionados.';
-    root.parentNode.insertBefore(emptyInfo,root.nextSibling);
     let scheduled = false;
     let inFlight = false;
     function phoneOf(button) {
@@ -90,7 +74,7 @@
         total++;
         if (match) visible++;
       }
-      emptyInfo.hidden = activeFilter === 'todos' || total === 0 || visible > 0;
+      if (emptyInfo) emptyInfo.hidden = activeFilter === 'todos' || total === 0 || visible > 0;
     }
     function scheduleDecorate() {
       if (scheduled) return;
