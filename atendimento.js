@@ -878,7 +878,13 @@
     const samePhone = displayedPhone === phone;
     const onlyAppend = samePhone && visibleMessageKeys.length <= keys.length &&
       visibleMessageKeys.every((key, i) => key === keys[i]);
-    if (onlyAppend && visibleMessageKeys.length === keys.length) return;
+    if (onlyAppend && visibleMessageKeys.length === keys.length) {
+      const previous = root.querySelector(':scope > .history-load');
+      if (previous) previous.remove();
+      const control = historyLoadControl();
+      if (control) root.prepend(control);
+      return;
+    }
     const atBottom = !samePhone || root.scrollHeight - root.clientHeight - root.scrollTop < 110;
     const previousTop = root.scrollTop;
     if (!samePhone) releaseIncomingAudio();
