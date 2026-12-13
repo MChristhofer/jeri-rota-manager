@@ -1,0 +1,12 @@
+/* Selo comercial discreto, separado de Humano/IA e Meta Ads */
+#leads .inbox-lead .jr-crm-lead-label{
+  display:inline-flex;align-items:center;justify-content:center;
+  flex:none;white-space:nowrap;line-height:1.2;font-size:9px;
+  font-weight:750;border:1px solid transparent;border-radius:7px;
+  padding:3px 7px;max-width:max-content;margin:0;
+}
+#leads .inbox-lead .jr-crm-lead-frio{background:#e7f3fd;color:#376f9d;border-color:#cce3f6}
+#leads .inbox-lead .jr-crm-lead-morno{background:#fff1df;color:#986223;border-color:#f0d7ae}
+#leads .inbox-lead .jr-crm-lead-quente{background:#fbe8e5;color:#ad4840;border-color:#efcbc6}
+#leads .inbox-lead .jr-crm-lead-fechado{background:#e0f3e8;color:#286c4d;border-color:#bde4cc}
+#leads .inbox-lead .jr-crm-lead-perdido{background:#edf0f3;color:#66717d;border-color:#d9dfe5}
