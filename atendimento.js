@@ -761,7 +761,7 @@
         video:'Vídeo',sticker:'Figurinha'};
       quotedText.textContent = row.citacao?.disponivel
         ? (quotedLabels[quotedType] || String(row.citacao.conteudo || '')
-          .replace(/^\\[(?:HUMANO|RECEPÇÃO)\\]\\s*/,'').slice(0,240))
+          .replace(/^\[(?:HUMANO|RECEPÇÃO)\]\s*/,'').slice(0,240))
         : 'Mensagem original não disponível no histórico';
       quoted.append(quotedBy, quotedText);
       bubble.append(quoted);
