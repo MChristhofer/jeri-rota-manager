@@ -698,12 +698,40 @@
     if (!blob.size || !blob.type.startsWith('audio/')) throw Error('Formato de áudio inválido.');
     return blob;
   }
+  // Respostas citadas usam apenas o ID da mensagem, nunca armazenam tokens de mídia.
+  let replyTarget = null;
+  const quotePane = $('jrQuoteCompose');
+  const quotePaneText = $('jrQuoteComposeText');
+  function cleanQuoteText(row) {
+    const type = row.tipo_mensagem || 'text';
+    const labels = {audio:'Mensagem de voz',image:'Imagem',document:'Documento',
+      video:'Vídeo',sticker:'Figurinha'};
+    if (labels[type]) return labels[type];
+    return String(row.conteudo || '').replace(/^\[(?:HUMANO|RECEPÇÃO)\]\s*/,'').slice(0,240);
+  }
+  function clearReplyTarget() {
+    replyTarget = null;
+    quotePane.hidden = true;
+    quotePaneText.textContent = '';
+  }
+  function selectReplyTarget(row, phone) {
+    const id = String(row.mensagem_whatsapp_id || '');
+    if (!/^[A-Za-z0-9._:/+=-]{5,200}$/.test(id) || selected !== phone) return;
+    replyTarget = {id,phone};
+    quotePaneText.textContent = cleanQuoteText(row) || 'Mensagem selecionada';
+    quotePane.hidden = false;
+    $('message').focus();
+  }
+  $('jrQuoteCancel').addEventListener('click', clearReplyTarget);
   function messageSignature(row) {
-    return [row.id || row.criado_em, row.papel, row.conteudo, row.audio_disponivel ? 1 : 0].join('|');
+    return [row.id || row.criado_em, row.papel, row.conteudo,
+      row.audio_disponivel ? 1 : 0, row.citada_whatsapp_id || '',
+      row.citacao?.conteudo || '',row.citacao?.disponivel ? 1 : 0].join('|');
   }
   function bubbleFor(row, phone) {
     const bubble = document.createElement('div');
     bubble.className = 'bubble' + (row.papel === 'assistant' ? ' out' : '');
+    if (row.id) bubble.dataset.messageId = String(row.id);
     const raw = String(row.conteudo || '');
     const hasAudio = row.papel === 'user' && Boolean(row.audio_disponivel && row.id);
     let cleanText = raw;
@@ -720,6 +748,37 @@
       label.className = 'bubble-origin';
       label.textContent = origin;
       bubble.append(label);
+    }
+    if (row.citada_whatsapp_id) {
+      const quoted = document.createElement('div');
+      quoted.className = 'jr-quoted-preview';
+      if (row.citacao?.id) {
+        quoted.classList.add('jr-quoted-clickable');
+        quoted.setAttribute('role','button');
+        quoted.setAttribute('tabindex','0');
+        quoted.setAttribute('aria-label','Localizar mensagem original no histórico');
+        quoted.addEventListener('click',() => locateQuotedMessage(row.citacao.id,phone));
+        quoted.addEventListener('keydown',event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            locateQuotedMessage(row.citacao.id,phone);
+          }
+        });
+      }
+      const quotedBy = document.createElement('strong');
+      quotedBy.textContent = row.citacao?.disponivel
+        ? (row.citacao.papel === 'assistant' ? 'Jeri Rota' : 'Cliente')
+        : 'Mensagem citada';
+      const quotedText = document.createElement('span');
+      const quotedType = row.citacao?.tipo_mensagem || 'text';
+      const quotedLabels = {audio:'Mensagem de voz',image:'Imagem',document:'Documento',
+        video:'Vídeo',sticker:'Figurinha'};
+      quotedText.textContent = row.citacao?.disponivel
+        ? (quotedLabels[quotedType] || String(row.citacao.conteudo || '')
+          .replace(/^\[(?:HUMANO|RECEPÇÃO)\]\s*/,'').slice(0,240))
+        : 'Mensagem original não disponível no histórico';
+      quoted.append(quotedBy, quotedText);
+      bubble.append(quoted);
     }
     const content = document.createElement('div');
     content.className = 'bubble-text';
@@ -781,6 +840,16 @@
     meta.textContent = Number.isNaN(created.getTime()) ? '' :
       created.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
     bubble.append(meta);
+    if (typeof row.mensagem_whatsapp_id === 'string' &&
+        /^[A-Za-z0-9._:/+=-]{5,200}$/.test(row.mensagem_whatsapp_id)) {
+      const respond = document.createElement('button');
+      respond.type = 'button';
+      respond.className = 'jr-quote-reply-button';
+      respond.textContent = '↩ Responder';
+      respond.setAttribute('aria-label','Responder a esta mensagem');
+      respond.addEventListener('click', () => selectReplyTarget(row, phone));
+      bubble.append(respond);
+    }
     return bubble;
   }
   function dateCode(value) {
@@ -872,7 +941,33 @@
       }
     }
   }
-  function renderMessages(rows, phone) {
+  let locatingQuote = false;
+  async function locateQuotedMessage(messageId, phone) {
+    if (!messageId || locatingQuote || selected !== phone) return;
+    locatingQuote = true;
+    try {
+      // Procura primeiro no histórico já carregado. Se não estiver, percorre
+      // páginas antigas com limite para não sobrecarregar o Supabase.
+      for (let i = 0; i < 12 && selected === phone; i++) {
+        const bubble = Array.from($('messages').querySelectorAll('.bubble[data-message-id]'))
+          .find(node => node.dataset.messageId === String(messageId));
+        if (bubble) {
+          bubble.scrollIntoView({block:'center',behavior:'smooth'});
+          bubble.classList.add('jr-quoted-highlight');
+          window.setTimeout(() => bubble.classList.remove('jr-quoted-highlight'),2300);
+          return;
+        }
+        if (!historyHasMore || historyBusy) break;
+        const before = mergedHistory().length;
+        await loadPreviousMessages();
+        if (mergedHistory().length <= before) break;
+      }
+      if (selected === phone) status('A mensagem original não está no trecho carregado. Use Carregar mensagens anteriores para continuar a busca.', 'error');
+    } finally {
+      locatingQuote = false;
+    }
+  }
+    function renderMessages(rows, phone) {
     const root = $('messages');
     const keys = rows.map(messageSignature);
     const samePhone = displayedPhone === phone;
@@ -932,6 +1027,7 @@
     }
     selected = phone;
     if (changingConversation) {
+      clearReplyTarget();
       historicalRows = [];
       recentRows = [];
       historyHasMore = false;
@@ -1095,7 +1191,10 @@
   $('send').addEventListener('click', () => action(async () => {
     const texto = $('message').value.trim();
     if (!texto) throw Error('Escreva uma mensagem.');
-    await request('/central/mensagens', { method:'POST', body: {telefone:selected, texto} });
+    const quoted = replyTarget && replyTarget.phone === selected ? replyTarget.id : null;
+    await request('/central/mensagens', { method:'POST',
+      body: {telefone:selected, texto, ...(quoted ? {resposta_para_id:quoted} : {})} });
+    clearReplyTarget();
     $('message').value = '';
     resizeChatMessageField();
   }));
