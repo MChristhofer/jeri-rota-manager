@@ -19,3 +19,8 @@
  #centralShell .bubble .jr-quote-reply-button{min-height:30px}
  #centralShell .jr-quote-compose{padding:7px 9px}
 }
+
+#centralShell .bubble .jr-quoted-clickable{cursor:pointer}
+#centralShell .bubble .jr-quoted-clickable:hover{background:#e8edef}
+#centralShell .bubble .jr-quoted-clickable:focus-visible{outline:2px solid #d3ab66;outline-offset:2px}
+#centralShell .bubble.jr-quoted-highlight{outline:3px solid #d3ab66;outline-offset:3px}
