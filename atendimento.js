@@ -726,7 +726,8 @@
   function messageSignature(row) {
     return [row.id || row.criado_em, row.papel, row.conteudo,
       row.audio_disponivel ? 1 : 0, row.citada_whatsapp_id || '',
-      row.citacao?.conteudo || '',row.citacao?.disponivel ? 1 : 0].join('|');
+      row.citacao?.conteudo || '',row.citacao?.disponivel ? 1 : 0,
+      row.status_entrega || '',row.erro_entrega_codigo || ''].join('|');
   }
   function bubbleFor(row, phone) {
     const bubble = document.createElement('div');
@@ -840,6 +841,24 @@
     meta.textContent = Number.isNaN(created.getTime()) ? '' :
       created.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
     bubble.append(meta);
+    if (row.papel === 'assistant' && row.mensagem_whatsapp_id) {
+      const delivery = document.createElement('small');
+      delivery.className = 'jr-delivery-status';
+      const state = row.status_entrega || 'unknown';
+      const labels = {
+        accepted:'⏳ Aceito pela Meta · entrega não confirmada',
+        sent:'✓ Enviado pela Meta · entrega não confirmada',
+        delivered:'✓✓ Entregue ao destinatário',
+        read:'✓✓ Lido pelo destinatário',
+        failed:'⚠ Não entregue',
+        unknown:'⏳ Entrega não verificada'
+      };
+      delivery.textContent = labels[state] || labels.unknown;
+      if (state === 'failed' && /^[0-9]{1,10}$/.test(String(row.erro_entrega_codigo || '')))
+        delivery.textContent += ' · Código Meta ' + row.erro_entrega_codigo;
+      if (state === 'failed') delivery.classList.add('jr-delivery-failed');
+      bubble.append(delivery);
+    }
     if (typeof row.mensagem_whatsapp_id === 'string' &&
         /^[A-Za-z0-9._:/+=-]{5,200}$/.test(row.mensagem_whatsapp_id)) {
       const respond = document.createElement('button');
