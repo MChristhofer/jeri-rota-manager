@@ -24,3 +24,6 @@
 #centralShell .bubble .jr-quoted-clickable:hover{background:#e8edef}
 #centralShell .bubble .jr-quoted-clickable:focus-visible{outline:2px solid #d3ab66;outline-offset:2px}
 #centralShell .bubble.jr-quoted-highlight{outline:3px solid #d3ab66;outline-offset:3px}
+
+#centralShell .bubble .jr-delivery-status{display:block;clear:both;margin-top:3px;font-size:10px;color:#61727b;text-align:right}
+#centralShell .bubble .jr-delivery-failed{color:#a63232;font-weight:700}
