@@ -166,7 +166,7 @@ class CentralVisualTests(unittest.TestCase):
         self.assertIn('id="jrQuoteCompose"', self.html)
         self.assertIn('id="jrQuoteCancel"', self.html)
         self.assertIn('id="jrQuoteComposeText"', self.html)
-        self.assertIn('central-quoted-replies.css?v=20261218-1', self.html)
+        self.assertIn('central-quoted-replies.css?v=20261220-delivery-1', self.html)
         quote_css = (ROOT / "central-quoted-replies.css").read_text(encoding="utf-8")
         self.assertIn("#centralShell .jr-quote-compose[hidden]", quote_css)
         self.assertIn("@media(max-width:750px)", quote_css)
