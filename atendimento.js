@@ -731,6 +731,7 @@
   function bubbleFor(row, phone) {
     const bubble = document.createElement('div');
     bubble.className = 'bubble' + (row.papel === 'assistant' ? ' out' : '');
+    if (row.id) bubble.dataset.messageId = String(row.id);
     const raw = String(row.conteudo || '');
     const hasAudio = row.papel === 'user' && Boolean(row.audio_disponivel && row.id);
     let cleanText = raw;
@@ -751,6 +752,19 @@
     if (row.citada_whatsapp_id) {
       const quoted = document.createElement('div');
       quoted.className = 'jr-quoted-preview';
+      if (row.citacao?.id) {
+        quoted.classList.add('jr-quoted-clickable');
+        quoted.setAttribute('role','button');
+        quoted.setAttribute('tabindex','0');
+        quoted.setAttribute('aria-label','Localizar mensagem original no histórico');
+        quoted.addEventListener('click',() => locateQuotedMessage(row.citacao.id,phone));
+        quoted.addEventListener('keydown',event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            locateQuotedMessage(row.citacao.id,phone);
+          }
+        });
+      }
       const quotedBy = document.createElement('strong');
       quotedBy.textContent = row.citacao?.disponivel
         ? (row.citacao.papel === 'assistant' ? 'Jeri Rota' : 'Cliente')
@@ -927,7 +941,33 @@
       }
     }
   }
-  function renderMessages(rows, phone) {
+  let locatingQuote = false;
+  async function locateQuotedMessage(messageId, phone) {
+    if (!messageId || locatingQuote || selected !== phone) return;
+    locatingQuote = true;
+    try {
+      // Procura primeiro no histórico já carregado. Se não estiver, percorre
+      // páginas antigas com limite para não sobrecarregar o Supabase.
+      for (let i = 0; i < 12 && selected === phone; i++) {
+        const bubble = Array.from($('messages').querySelectorAll('.bubble[data-message-id]'))
+          .find(node => node.dataset.messageId === String(messageId));
+        if (bubble) {
+          bubble.scrollIntoView({block:'center',behavior:'smooth'});
+          bubble.classList.add('jr-quoted-highlight');
+          window.setTimeout(() => bubble.classList.remove('jr-quoted-highlight'),2300);
+          return;
+        }
+        if (!historyHasMore || historyBusy) break;
+        const before = mergedHistory().length;
+        await loadPreviousMessages();
+        if (mergedHistory().length <= before) break;
+      }
+      if (selected === phone) status('A mensagem original não está no trecho carregado. Use Carregar mensagens anteriores para continuar a busca.', 'error');
+    } finally {
+      locatingQuote = false;
+    }
+  }
+    function renderMessages(rows, phone) {
     const root = $('messages');
     const keys = rows.map(messageSignature);
     const samePhone = displayedPhone === phone;
