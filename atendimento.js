@@ -698,6 +698,31 @@
     if (!blob.size || !blob.type.startsWith('audio/')) throw Error('Formato de áudio inválido.');
     return blob;
   }
+  // Figurinhas são buscadas sob demanda, com autenticação, sem URLs Meta públicas.
+  const stickerUrls = new Map();
+  function releaseStickerUrls() {
+    for (const url of stickerUrls.values()) URL.revokeObjectURL(url);
+    stickerUrls.clear();
+  }
+  async function fetchSticker(phone, messageId) {
+    const {data,error} = await supabase.auth.getSession();
+    if (error || !data.session?.access_token) throw Error('Sessão expirada. Faça login novamente.');
+    const url = api + '/central/conversas/' + encodeURIComponent(phone) +
+      '/figurinhas/' + encodeURIComponent(messageId);
+    const response = await fetch(url, {
+      headers:{Authorization:'Bearer ' + data.session.access_token},
+      cache:'no-store'
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw Error(typeof result.detail === 'string' ? result.detail : 'Figurinha indisponível.');
+    }
+    const blob = await response.blob();
+    if (!blob.size || blob.size > 2*1024*1024 ||
+        !['image/webp','image/png','image/jpeg'].includes(blob.type))
+      throw Error('Formato de figurinha não suportado.');
+    return blob;
+  }
   // Respostas citadas usam apenas o ID da mensagem, nunca armazenam tokens de mídia.
   let replyTarget = null;
   const quotePane = $('jrQuoteCompose');
@@ -725,7 +750,7 @@
   $('jrQuoteCancel').addEventListener('click', clearReplyTarget);
   function messageSignature(row) {
     return [row.id || row.criado_em, row.papel, row.conteudo,
-      row.audio_disponivel ? 1 : 0, row.citada_whatsapp_id || '',
+      row.audio_disponivel ? 1 : 0, row.sticker_disponivel ? 1 : 0, row.citada_whatsapp_id || '',
       row.citacao?.conteudo || '',row.citacao?.disponivel ? 1 : 0,
       row.status_entrega || '',row.erro_entrega_codigo || ''].join('|');
   }
@@ -828,6 +853,48 @@
         }
       });
       area.append(button, player, error);
+      bubble.append(area);
+    } else if (row.papel === 'user' && row.tipo_mensagem === 'sticker' &&
+               row.sticker_disponivel && row.id) {
+      const area = document.createElement('div');
+      area.className = 'jr-incoming-sticker';
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'jr-sticker-load';
+      open.textContent = 'Ver figurinha';
+      open.setAttribute('aria-label','Visualizar figurinha recebida');
+      const img = document.createElement('img');
+      img.alt = 'Figurinha recebida do cliente';
+      img.loading = 'lazy';
+      img.hidden = true;
+      const error = document.createElement('span');
+      error.className = 'received-audio-error';
+      error.hidden = true;
+      open.addEventListener('click', async () => {
+        open.disabled = true;
+        open.textContent = 'Carregando figurinha...';
+        error.hidden = true;
+        try {
+          let url = stickerUrls.get(row.id);
+          if (!url) {
+            const blob = await fetchSticker(phone,row.id);
+            if (selected !== phone) return;
+            url = URL.createObjectURL(blob);
+            stickerUrls.set(row.id,url);
+          }
+          if (selected !== phone) return;
+          img.src = url;
+          img.hidden = false;
+          open.hidden = true;
+          content.hidden = true;
+        } catch (ex) {
+          error.textContent = ex.message || 'Não foi possível carregar a figurinha.';
+          error.hidden = false;
+          open.disabled = false;
+          open.textContent = 'Tentar novamente';
+        }
+      });
+      area.append(open,img,error);
       bubble.append(area);
     } else if (row.papel === 'user' && raw.startsWith('[Áudio recebido')) {
       const legacy = document.createElement('div');
@@ -1001,7 +1068,7 @@
     }
     const atBottom = !samePhone || root.scrollHeight - root.clientHeight - root.scrollTop < 110;
     const previousTop = root.scrollTop;
-    if (!samePhone) releaseIncomingAudio();
+    if (!samePhone) { releaseIncomingAudio(); releaseStickerUrls(); }
     displayedPhone = phone;
     const from = onlyAppend ? visibleMessageKeys.length : 0;
     if (!onlyAppend) root.replaceChildren();
@@ -1037,7 +1104,7 @@
     if (!validPhone(phone)) { status('Informe o telefone com DDI e DDD, somente números.', 'error'); return; }
     const requestId = ++openRequestId;
     const changingConversation = selected !== phone;
-    if (changingConversation) releaseIncomingAudio();
+    if (changingConversation) { releaseIncomingAudio(); releaseStickerUrls(); }
     if (changingConversation && pendingVoucher) clearVoucher();
     if (changingConversation) clearAudio();
     if (changingConversation) {
