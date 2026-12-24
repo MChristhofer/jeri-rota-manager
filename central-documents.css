@@ -1,0 +1,27 @@
+/* Documentos privados no histórico: identidade Jeri Rota, sem layout externo. */
+.jr-document-card{display:grid;gap:8px;min-width:0;max-width:100%;padding:10px 12px;
+  border:1px solid #d9d5c8;border-left:3px solid #b79550;border-radius:8px;background:#fffdf7}
+.jr-document-name{color:#17324d;font-size:13px;overflow-wrap:anywhere;line-height:1.4}
+.jr-document-load,.jr-document-actions a{border:1px solid #b79550;border-radius:7px;
+  padding:8px 12px;background:#fff;color:#17324d;font:inherit;font-weight:600;text-decoration:none;
+  min-height:36px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.jr-document-load{justify-self:start}
+.jr-document-unavailable{color:#6c7480;font-size:11px;line-height:1.5}
+.jr-document-viewer{box-sizing:border-box;width:min(900px,calc(100% - 24px));max-height:calc(100dvh - 24px);
+  padding:16px;border:1px solid #d6c6a4;border-radius:14px;background:#fffdf7;color:#17324d}
+.jr-document-viewer[open]{display:flex;flex-direction:column;gap:12px}
+.jr-document-viewer::backdrop{background:rgba(13,30,49,.65)}
+.jr-document-viewer-header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.jr-document-viewer h2{margin:0;font-size:17px;min-width:0;overflow-wrap:anywhere}
+.jr-document-viewer-header button{flex:none;width:40px;height:40px;border:1px solid #d6c6a4;
+  border-radius:9px;background:white;color:#17324d;font-size:25px;cursor:pointer}
+#documentViewerStatus{margin:0;color:#566579;font-size:13px;line-height:1.5}
+#documentViewerFrame{width:100%;height:min(65dvh,650px);min-height:0;border:1px solid #ddd;border-radius:8px;background:white}
+.jr-document-actions{display:flex;gap:8px;flex-wrap:wrap}
+.jr-document-viewer [hidden],.jr-document-card [hidden]{display:none!important}
+.jr-document-actions a:focus-visible,.jr-document-load:focus-visible{outline:2px solid #17324d;outline-offset:2px}
+@media(max-width:750px){
+  .jr-document-viewer{width:calc(100% - 16px);max-height:calc(100dvh - 16px);padding:12px}
+  #documentViewerFrame{height:52dvh}
+  .jr-document-actions a{flex:1;min-height:44px;font-size:13px}
+}

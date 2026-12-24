@@ -40,9 +40,10 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
 .voucher-preview-actions{justify-content:flex-end}
 #pdfPickerLabel:has(input:disabled){opacity:.5;cursor:not-allowed!important}
 </style>
-<link rel="stylesheet" href="atendimento-whatsapp.css?v=20261212-unread-fix-1">
+<link rel="stylesheet" href="atendimento-whatsapp.css?v=20261224-inbox-pages-1">
 <link rel="stylesheet" href="central-history-pagination.css?v=20261213-1">
 <link rel="stylesheet" href="central-quoted-replies.css?v=20261223-stickers-1">
+<link rel="stylesheet" href="central-documents.css?v=20261224-1">
 <link rel="stylesheet" href="crm-preview-safe.css?v=20261213-2">
 <link rel="stylesheet" href="crm-lead-badges.css?v=20261213-3">
 </head>
@@ -77,7 +78,7 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
  </div>
  <label class="inbox-search-wrap" for="search">
   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
-  <input class="search" id="search" placeholder="Buscar nome ou telefone" aria-label="Buscar nome ou telefone" autocomplete="off">
+  <input class="search" id="search" placeholder="Buscar nome ou telefone" aria-label="Buscar nome ou telefone" autocomplete="off" maxlength="80">
  </label>
  <div class="inbox-filters" role="group" aria-label="Filtrar conversas">
    <button type="button" class="filter-chip active" data-filter="all" aria-pressed="true">Todas</button>
@@ -96,7 +97,7 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
    <button type="button" class="jr-crm-filter-chip" data-crm-filter="fechado" aria-pressed="false">Fechados</button>
    <button type="button" class="jr-crm-filter-chip" data-crm-filter="perdido" aria-pressed="false">Perdidos</button>
  </div>
- <p class="jr-crm-filter-empty" id="jrCrmFilterEmpty" hidden>Nenhuma conversa nesta classificação e nos filtros selecionados.</p>
+ <p class="jr-crm-filter-empty" id="jrCrmFilterEmpty" hidden>Nenhuma conversa carregada nesta classificação e nos filtros selecionados.</p>
  <details class="push-settings" id="pushSettings" aria-label="Notificações de mensagens">
    <summary class="push-title">Alertas no celular</summary>
    <div class="push-controls">
@@ -106,6 +107,10 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
    <div id="pushStatus" class="muted" role="status">Verificando compatibilidade...</div>
  </details>
  <div id="leads" aria-label="Lista de conversas"><div class="empty">Entrando na central...</div></div>
+ <div class="inbox-pagination">
+  <button type="button" id="loadMoreConversations" hidden>Carregar mais conversas</button>
+  <span id="conversationPageStatus" role="status" aria-live="polite"></span>
+ </div>
  <div class="inbox-footer"><span class="inbox-footer-dot" aria-hidden="true"></span><span id="inboxConnection">Atualização automática a cada 15 segundos</span></div>
 </aside>
 <dialog id="newConversationDialog" class="new-conversation-dialog" aria-labelledby="newConversationTitle">
@@ -235,10 +240,22 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
     </div>
   </form>
 </dialog>
+<dialog id="documentViewer" class="jr-document-viewer" aria-labelledby="documentViewerTitle">
+ <div class="jr-document-viewer-header">
+  <h2 id="documentViewerTitle">Documento</h2>
+  <button id="closeDocumentViewer" type="button" aria-label="Fechar documento">×</button>
+ </div>
+ <p id="documentViewerStatus" role="status" aria-live="polite"></p>
+ <iframe id="documentViewerFrame" title="Prévia do PDF" referrerpolicy="no-referrer" hidden></iframe>
+ <div class="jr-document-actions">
+  <a id="documentOpenLink" target="_blank" rel="noopener noreferrer" hidden>Abrir PDF em nova aba</a>
+  <a id="documentDownloadLink" download hidden>Baixar documento</a>
+ </div>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="central-config.js"></script>
-<script src="atendimento.js?v=20261223-stickers-1"></script>
+<script src="atendimento.js?v=20261224-central-release-1"></script>
 <script defer src="crm-preview-safe.js?v=20261213-3"></script>
 <script defer src="crm-lead-badges.js?v=20261213-3"></script>
 <script src="jeri-rota-push.js?v=20261118-push-1"></script>

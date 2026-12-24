@@ -5,6 +5,16 @@
   const supabase = window.jeriSupabase;
   let selected = '';
   let leads = [];
+  let selectedContact = null;
+  const INBOX_PAGE_SIZE = 100;
+  let inboxCursor = null;
+  let inboxPageCount = 0;
+  let inboxPending = false;
+  let inboxGeneration = 0;
+  let inboxSearch = '';
+  let inboxSearchTimer = null;
+  let inboxError = '';
+  let inboxLegacy = false;
   let busy = false;
   let human = false;
   let windowOpen = false;
@@ -41,6 +51,7 @@
     updateMobileView();
   }
   function showConversations() {
+    closeDocumentViewer();
     chatView = false;
     updateMobileView();
     if (recorder && recorder.state === 'recording') clearAudio();
@@ -224,7 +235,7 @@
     $('voucherCaption').disabled = busy;
 
     $('sendTemplate').disabled = !selected || busy || !human;
-    const pendingHuman = Boolean(leads.find(l => String(l.telefone_whatsapp) === selected)?.aguardando);
+    const pendingHuman = Boolean(contactForPhone(selected)?.aguardando);
     $('mode').textContent = human ? 'Humano ativo' : (pendingHuman ? 'Aguardando humano' : 'IA ativa');
     $('mobileModeLabel').textContent = !selected
       ? 'Selecione uma conversa para começar'
@@ -248,7 +259,11 @@
       cache: 'no-store'
     });
     const parsed = await response.json().catch(() => ({}));
-    if (!response.ok) throw Error(typeof parsed.detail === 'string' ? parsed.detail : 'Operação falhou (HTTP ' + response.status + ').');
+    if (!response.ok) {
+      const error = Error(typeof parsed.detail === 'string' ? parsed.detail : 'Operação falhou (HTTP ' + response.status + ').');
+      error.httpStatus = response.status;
+      throw error;
+    }
     return parsed;
   }
   let inboxFilter = 'all';
@@ -274,7 +289,8 @@
   const contactPhotoCache = new Map();
   const contactPhotoPending = new Map();
   function contactForPhone(phone) {
-    return leads.find(l => String(l.telefone_whatsapp || '') === String(phone)) || null;
+    return leads.find(l => String(l.telefone_whatsapp || '') === String(phone)) ||
+      (String(selectedContact?.telefone_whatsapp || '') === String(phone) ? selectedContact : null);
   }
   function discardContactPhoto(phone) {
     const cached = contactPhotoCache.get(phone);
@@ -491,7 +507,8 @@
         await request('/central/contatos/' + phone + '/nome',
           {method:'PATCH', body:{nome:name}});
       }
-      await refreshLeads();
+      await refreshLeads({ full: true });
+      if (selected === phone) await refreshSelectedContact(phone).catch(() => {});
       if (selected === phone) await open(phone, {silent:true});
       editor.close();
       status('Contato atualizado.', 'ok');
@@ -538,15 +555,17 @@
     }
   }
   function renderLeads() {
+    renderInboxPagination();
     const unreadConversations = leads.filter(l => Number(l.nao_lidas || 0) > 0).length;
     const unreadChip = document.querySelector('.filter-chip[data-filter="unread"]');
-    if (unreadChip) unreadChip.textContent = unreadConversations ? 'Não lidas (' + unreadConversations + ')' : 'Não lidas';
+    if (unreadChip) unreadChip.textContent = unreadConversations ? 'Não lidas (' + unreadConversations + (inboxCursor ? '+' : '') + ')' : 'Não lidas';
     const pending = leads.filter(l => l.aguardando).length;
     const chip = document.querySelector('.filter-chip[data-filter="waiting"]');
-    if (chip) chip.textContent = pending ? 'Aguardando (' + pending + ')' : 'Aguardando';
+    if (chip) chip.textContent = pending ? 'Aguardando (' + pending + (inboxCursor ? '+' : '') + ')' : 'Aguardando';
     const adCount = leads.filter(isMetaAds).length;
+    const partial = inboxCursor ? '+' : '';
     const adChip = document.querySelector('.filter-chip[data-filter="meta-ads"]');
-    if (adChip) adChip.textContent = 'Meta Ads (' + adCount + ')';
+    if (adChip) adChip.textContent = 'Meta Ads (' + adCount + partial + ')';
     const filter = $('search').value.trim().toLocaleLowerCase('pt-BR');
     const root = $('leads');
     // Manter a posição do atendente ao sincronizar a lista a cada 15 segundos.
@@ -556,7 +575,7 @@
       const name = String(l.nome || '').trim().toLocaleLowerCase('pt-BR');
       const phone = String(l.telefone_whatsapp || '');
       const numericFilter = filter.replace(/\D/g, '');
-      const matches = !filter || name.includes(filter) || (numericFilter.length > 0 && phone.includes(numericFilter));
+      const matches = !inboxLegacy || !filter || name.includes(filter) || (numericFilter.length > 0 && phone.includes(numericFilter));
       return matches && (
         inboxFilter === 'all' ||
         (inboxFilter === 'meta-ads' && isMetaAds(l)) ||
@@ -569,7 +588,10 @@
     if (!visible.length) {
       const p = document.createElement('div');
       p.className = 'empty';
-      p.textContent = 'Nenhuma conversa encontrada.';
+      p.textContent = inboxPending || inboxSearchTimer ? 'Buscando conversas...' :
+        inboxError ? 'Não foi possível atualizar as conversas.' :
+        inboxCursor ? 'Nenhuma conversa nestes filtros entre as carregadas. Carregue mais para continuar.' :
+        'Nenhuma conversa encontrada.';
       root.append(p);
       return;
     }
@@ -659,18 +681,127 @@
     // não é jogado para cima a cada sincronização automática.
     root.scrollTop = previousScroll <= 12 ? 0 : previousScroll;
   }
-  async function refreshLeads() {
+  // Paginação do inbox: somente a primeira página é consultada a cada 15 s.
+  // A atualização manual percorre novamente as páginas já abertas, sem pular
+  // registros quando a atividade altera a ordem entre duas requisições.
+  function mergeInboxRows(previous, incoming) {
+    const byPhone = new Map(previous.map(row => [String(row.telefone_whatsapp), row]));
+    for (const row of incoming) byPhone.set(String(row.telefone_whatsapp), row);
+    return [...byPhone.values()];
+  }
+  function renderInboxPagination() {
+    const button = $('loadMoreConversations');
+    button.hidden = !inboxCursor;
+    button.disabled = inboxPending || Boolean(inboxSearchTimer);
+    button.textContent = inboxPending ? 'Carregando...' : 'Carregar mais conversas';
+    const info = $('conversationPageStatus');
+    if (inboxPending || inboxSearchTimer) info.textContent = 'Buscando conversas...';
+    else if (inboxError) info.textContent = inboxError;
+    else if (inboxLegacy) info.textContent = 'Paginação ainda indisponível no servidor.';
+    else if (inboxCursor) info.textContent = leads.length + ' carregadas · filtros nas conversas carregadas';
+    else info.textContent = leads.length ? leads.length + ' conversas carregadas' : '';
+  }
+  async function fetchInboxPage(search, cursor) {
+    const params = new URLSearchParams({ limite: String(INBOX_PAGE_SIZE) });
+    if (search) params.set('busca', search);
+    if (cursor) {
+      params.set('apos_id', cursor.id);
+      if (cursor.ultima_mensagem_em !== null) params.set('antes_em', cursor.ultima_mensagem_em);
+    }
     try {
-      const latest = await request('/central/conversas');
-      leads = latest;
-      renderLeads();
+      const result = await request('/central/conversas/paginadas?' + params);
+      if (!Array.isArray(result.conversas) ||
+          (result.proximo_cursor && !result.proximo_cursor.id))
+        throw Error('Resposta de paginação inválida.');
+      return { rows: result.conversas, cursor: result.proximo_cursor || null, legacy: false };
+    } catch (error) {
+      // Manager e Bot têm deploys independentes. O backend anterior interpreta
+      // "paginadas" como telefone inválido; somente nesse caso (ou 404) recua.
+      if (cursor || !(error.httpStatus === 404 ||
+          (error.httpStatus === 422 && error.message.startsWith('Telefone inválido')))) throw error;
+      const rows = await request('/central/conversas');
+      if (!Array.isArray(rows)) throw Error('Resposta de conversas inválida.');
+      return { rows, cursor: null, legacy: true };
+    }
+  }
+  async function refreshLeads({ full = false, append = false } = {}) {
+    if ((inboxPending || inboxSearchTimer) && !full) return;
+    if (append && !inboxCursor) return;
+    const generation = ++inboxGeneration;
+    const search = inboxSearch;
+    const targetPages = full ? Math.max(1, inboxPageCount) : 1;
+    const previousCursor = inboxCursor;
+    inboxPending = true;
+    inboxError = '';
+    renderInboxPagination();
+    try {
+      let page = await fetchInboxPage(search, append ? previousCursor : null);
+      if (generation !== inboxGeneration) return;
+      let rows = page.rows;
+      let pages = 1;
+      while (full && page.cursor && pages < targetPages) {
+        page = await fetchInboxPage(search, page.cursor);
+        if (generation !== inboxGeneration) return;
+        rows = mergeInboxRows(rows, page.rows);
+        pages++;
+      }
+      if (append) {
+        leads = mergeInboxRows(leads, rows);
+        inboxCursor = page.cursor;
+        inboxPageCount++;
+      } else if (full || inboxPageCount <= 1 || !page.cursor || page.legacy) {
+        leads = rows;
+        inboxCursor = page.cursor;
+        inboxPageCount = pages;
+      } else {
+        // Não apagar contatos antigos que o atendente já abriu na lista.
+        // Manter o cursor da última página efetivamente carregada.
+        leads = mergeInboxRows(leads, rows);
+      }
+      inboxLegacy = page.legacy;
+      const current = leads.find(l => String(l.telefone_whatsapp) === selected);
+      if (current) selectedContact = current;
       $('inboxConnection').textContent = 'Central sincronizada · Atualização automática';
       document.querySelector('.inbox-footer-dot').className = 'inbox-footer-dot online';
     } catch (error) {
+      if (generation !== inboxGeneration) return;
+      inboxError = 'Falha ao carregar conversas. Tente novamente.';
       $('inboxConnection').textContent = 'Falha na atualização. Tente novamente.';
       document.querySelector('.inbox-footer-dot').className = 'inbox-footer-dot offline';
       throw error;
+    } finally {
+      if (generation === inboxGeneration) {
+        inboxPending = false;
+        renderLeads();
+      }
     }
+  }
+  async function refreshSelectedContact(phone) {
+    // A busca atual pode não conter a conversa aberta (por exemplo, após editar
+    // o nome). Consultar o número exato sem substituir a lista nem o cursor.
+    if (!phone || inboxLegacy) return;
+    const page = await fetchInboxPage(phone, null);
+    const row = page.rows.find(item => String(item.telefone_whatsapp) === phone);
+    if (!row) return;
+    if (selected === phone) selectedContact = row;
+    const index = leads.findIndex(item => String(item.telefone_whatsapp) === phone);
+    if (index >= 0) leads[index] = row;
+    renderLeads();
+  }
+  function searchInbox() {
+    clearTimeout(inboxSearchTimer);
+    inboxGeneration++;
+    inboxSearch = $('search').value.trim().slice(0, 80);
+    inboxCursor = null;
+    inboxPageCount = 0;
+    inboxPending = false;
+    inboxError = '';
+    leads = [];
+    inboxSearchTimer = setTimeout(() => {
+      inboxSearchTimer = null;
+      refreshLeads({ full: true }).catch(() => {});
+    }, 350);
+    renderLeads();
   }
 
   // Preserva controles de áudio durante atualização automática do chat.
@@ -723,6 +854,113 @@
       throw Error('Formato de figurinha não suportado.');
     return blob;
   }
+  // Documentos são recuperados sob demanda. Um único Blob fica no navegador
+  // enquanto o visualizador está aberto; nenhuma credencial/URL Meta é exposta.
+  const documentViewer = $('documentViewer');
+  let documentViewerUrl = '';
+  let documentViewerRequest = 0;
+  function closeDocumentViewer() {
+    documentViewerRequest++;
+    $('documentViewerFrame').removeAttribute('src');
+    $('documentViewerFrame').hidden = true;
+    for (const id of ['documentOpenLink','documentDownloadLink']) {
+      $(id).hidden = true;
+      $(id).removeAttribute('href');
+    }
+    if (documentViewerUrl) URL.revokeObjectURL(documentViewerUrl);
+    documentViewerUrl = '';
+    if (documentViewer.open) documentViewer.close();
+  }
+  $('closeDocumentViewer').addEventListener('click', closeDocumentViewer);
+  documentViewer.addEventListener('cancel', event => {
+    event.preventDefault();
+    closeDocumentViewer();
+  });
+  function documentFilename(disposition, pdf) {
+    let name = '';
+    const match = /filename\*=UTF-8''([^;]+)/i.exec(disposition || '');
+    if (match) {
+      try { name = decodeURIComponent(match[1]); } catch (_) {}
+    }
+    name = name.replace(/[\\/<>:"|?*\x00-\x1f\x7f]/g, '_').slice(0, 155);
+    const extension = pdf ? /\.pdf$/i : /\.(txt|docx?|xlsx?|pptx?)$/i;
+    return extension.test(name) ? name : (pdf ? 'documento.pdf' : 'documento.bin');
+  }
+  async function fetchDocument(phone, messageId) {
+    const {data,error} = await supabase.auth.getSession();
+    if (error || !data.session?.access_token) throw Error('Sessão expirada. Faça login novamente.');
+    const response = await fetch(api + '/central/conversas/' + encodeURIComponent(phone) +
+      '/documentos/' + encodeURIComponent(messageId), {
+      headers:{Authorization:'Bearer ' + data.session.access_token},
+      cache:'no-store'
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw Error(typeof result.detail === 'string' ? result.detail : 'Documento indisponível.');
+    }
+    const blob = await response.blob();
+    if (!blob.size || blob.size > 8*1024*1024 ||
+        !['application/pdf','application/octet-stream'].includes(blob.type))
+      throw Error('Formato ou tamanho do documento inválido.');
+    const pdf = blob.type === 'application/pdf';
+    return {blob,pdf,name:documentFilename(response.headers.get('Content-Disposition'), pdf)};
+  }
+  async function openDocumentViewer(row, phone) {
+    if (selected !== phone || !row.documento_disponivel || !row.id) return;
+    closeDocumentViewer();
+    const generation = documentViewerRequest;
+    $('documentViewerTitle').textContent = row.documento_nome || 'Documento';
+    $('documentViewerStatus').textContent = 'Carregando documento...';
+    documentViewer.showModal();
+    try {
+      const file = await fetchDocument(phone,row.id);
+      if (generation !== documentViewerRequest || selected !== phone || !documentViewer.open) return;
+      documentViewerUrl = URL.createObjectURL(file.blob);
+      $('documentViewerTitle').textContent = file.name;
+      const download = $('documentDownloadLink');
+      download.href = documentViewerUrl;
+      download.download = file.name;
+      download.hidden = false;
+      if (file.pdf) {
+        const preview = $('documentViewerFrame');
+        preview.src = documentViewerUrl;
+        preview.hidden = false;
+        const open = $('documentOpenLink');
+        open.href = documentViewerUrl;
+        open.hidden = false;
+        $('documentViewerStatus').textContent = 'Se a prévia não aparecer, abra o PDF em nova aba ou baixe o arquivo.';
+      } else {
+        $('documentViewerStatus').textContent = 'Este formato pode ser baixado e aberto no aplicativo compatível do seu aparelho.';
+      }
+    } catch (error) {
+      if (generation !== documentViewerRequest || selected !== phone || !documentViewer.open) return;
+      $('documentViewerStatus').textContent = error.message || 'Não foi possível carregar o documento.';
+    }
+  }
+  function documentCard(row, phone) {
+    const area = document.createElement('div');
+    area.className = 'jr-document-card';
+    const label = document.createElement('strong');
+    label.className = 'jr-document-name';
+    const legacyName = /^\[HUMANO\] Documento enviado: ([^\n]+)/.exec(String(row.conteudo || ''));
+    label.textContent = row.documento_nome || legacyName?.[1] ||
+      'Documento ' + (row.papel === 'assistant' ? 'enviado' : 'recebido');
+    area.append(label);
+    if (row.documento_disponivel && row.id) {
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'jr-document-load';
+      open.textContent = row.documento_tipo === 'application/pdf' ? 'Visualizar PDF' : 'Ver documento';
+      open.addEventListener('click', () => openDocumentViewer(row,phone));
+      area.append(open);
+    } else {
+      const information = document.createElement('small');
+      information.className = 'jr-document-unavailable';
+      information.textContent = 'Arquivo não disponível no histórico. Solicite o reenvio.';
+      area.append(information);
+    }
+    return area;
+  }
   // Respostas citadas usam apenas o ID da mensagem, nunca armazenam tokens de mídia.
   let replyTarget = null;
   const quotePane = $('jrQuoteCompose');
@@ -750,7 +988,8 @@
   $('jrQuoteCancel').addEventListener('click', clearReplyTarget);
   function messageSignature(row) {
     return [row.id || row.criado_em, row.papel, row.conteudo,
-      row.audio_disponivel ? 1 : 0, row.sticker_disponivel ? 1 : 0, row.citada_whatsapp_id || '',
+      row.audio_disponivel ? 1 : 0, row.sticker_disponivel ? 1 : 0,
+      row.documento_disponivel ? 1 : 0, row.documento_nome || '', row.documento_tipo || '', row.citada_whatsapp_id || '',
       row.citacao?.conteudo || '',row.citacao?.disponivel ? 1 : 0,
       row.status_entrega || '',row.erro_entrega_codigo || ''].join('|');
   }
@@ -811,7 +1050,13 @@
     content.textContent = hasAudio && raw.startsWith('[Áudio recebido')
       ? 'Mensagem de voz recebida' : cleanText;
     bubble.append(content);
-    if (hasAudio) {
+    if (row.tipo_mensagem === 'document' || raw.startsWith('[Documento recebido]')) {
+      const caption = cleanText.replace(/^\[Documento recebido\]\s*/, '')
+        .replace(/^Documento enviado:[^\n]*(?:\n|$)/, '').trim();
+      content.textContent = caption;
+      content.hidden = !caption;
+      bubble.append(documentCard(row,phone));
+    } else if (hasAudio) {
       const area = document.createElement('div');
       area.className = 'received-audio';
       const button = document.createElement('button');
@@ -1104,7 +1349,7 @@
     if (!validPhone(phone)) { status('Informe o telefone com DDI e DDD, somente números.', 'error'); return; }
     const requestId = ++openRequestId;
     const changingConversation = selected !== phone;
-    if (changingConversation) { releaseIncomingAudio(); releaseStickerUrls(); }
+    if (changingConversation) { releaseIncomingAudio(); releaseStickerUrls(); closeDocumentViewer(); }
     if (changingConversation && pendingVoucher) clearVoucher();
     if (changingConversation) clearAudio();
     if (changingConversation) {
@@ -1126,7 +1371,9 @@
     }
     if (!silent) showChat();
     $('phone').value = phone;
-    const contact = leads.find(l => String(l.telefone_whatsapp) === phone);
+    const contact = contactForPhone(phone);
+    if (contact) selectedContact = contact;
+    else if (changingConversation) selectedContact = null;
     const contactName = String(contact?.nome || '').trim();
     $('title').textContent = contactName || '+' + phone;
     applyContactAvatar($('chatAvatar'), contact || {telefone_whatsapp:phone, nome:contactName});
@@ -1164,12 +1411,14 @@
   async function action(fn) {
     if (busy || !selected) return;
     busy = true; setDisabled();
-    try { await fn(); status('Operação concluída e confirmada pelo servidor.', 'ok'); await open(selected); await refreshLeads(); }
+    try { await fn(); status('Operação concluída e confirmada pelo servidor.', 'ok'); await open(selected); await refreshLeads(); await refreshSelectedContact(selected).catch(() => {}); }
     catch (error) { status(error.message, 'error'); }
     finally { busy = false; setDisabled(); }
   }
-  $('reload').addEventListener('click', () => refreshLeads().catch(e => status(e.message, 'error')));
-  $('search').addEventListener('input', renderLeads);
+  $('reload').addEventListener('click', () => refreshLeads({ full: true }).catch(e => status(e.message, 'error')));
+  $('loadMoreConversations').addEventListener('click', () =>
+    refreshLeads({ append: true }).catch(e => status(e.message, 'error')));
+  $('search').addEventListener('input', searchInbox);
   document.querySelectorAll('.filter-chip').forEach(chip => {
     chip.addEventListener('click', () => {
       inboxFilter = chip.dataset.filter;
@@ -1524,6 +1773,7 @@
     if (isChatVisible() && selected) open(selected, {silent:true}).catch(() => {});
   });
   window.addEventListener('pagehide', () => {
+    closeDocumentViewer();
     for (const item of contactPhotoCache.values()) URL.revokeObjectURL(item.url);
     contactPhotoCache.clear();
     releaseContactPreview();

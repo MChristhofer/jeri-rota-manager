@@ -6,6 +6,9 @@ on:
       - 'atendimento.js'
       - 'atendimento-whatsapp.css'
       - 'tests/test_atendimento_whatsapp.py'
+      - 'central-documents.css'
+      - 'tests/test_document_viewer.js'
+      - 'tests/test_inbox_pagination.js'
       - '.github/workflows/check-central-whatsapp.yml'
 jobs:
   central:
@@ -16,3 +19,7 @@ jobs:
         run: node --check atendimento.js
       - name: Conferir interface e funcionalidades
         run: python3 -m unittest discover -s tests -p test_atendimento_whatsapp.py -v
+      - name: Testar visualizador privado de documentos
+        run: node --test tests/test_document_viewer.js
+      - name: Testar paginação e busca do inbox
+        run: node --test tests/test_inbox_pagination.js
