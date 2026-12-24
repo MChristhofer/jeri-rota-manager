@@ -41,6 +41,7 @@
     updateMobileView();
   }
   function showConversations() {
+    closeDocumentViewer();
     chatView = false;
     updateMobileView();
     if (recorder && recorder.state === 'recording') clearAudio();
@@ -723,6 +724,113 @@
       throw Error('Formato de figurinha não suportado.');
     return blob;
   }
+  // Documentos são recuperados sob demanda. Um único Blob fica no navegador
+  // enquanto o visualizador está aberto; nenhuma credencial/URL Meta é exposta.
+  const documentViewer = $('documentViewer');
+  let documentViewerUrl = '';
+  let documentViewerRequest = 0;
+  function closeDocumentViewer() {
+    documentViewerRequest++;
+    $('documentViewerFrame').removeAttribute('src');
+    $('documentViewerFrame').hidden = true;
+    for (const id of ['documentOpenLink','documentDownloadLink']) {
+      $(id).hidden = true;
+      $(id).removeAttribute('href');
+    }
+    if (documentViewerUrl) URL.revokeObjectURL(documentViewerUrl);
+    documentViewerUrl = '';
+    if (documentViewer.open) documentViewer.close();
+  }
+  $('closeDocumentViewer').addEventListener('click', closeDocumentViewer);
+  documentViewer.addEventListener('cancel', event => {
+    event.preventDefault();
+    closeDocumentViewer();
+  });
+  function documentFilename(disposition, pdf) {
+    let name = '';
+    const match = /filename\*=UTF-8''([^;]+)/i.exec(disposition || '');
+    if (match) {
+      try { name = decodeURIComponent(match[1]); } catch (_) {}
+    }
+    name = name.replace(/[\\/<>:"|?*\x00-\x1f\x7f]/g, '_').slice(0, 155);
+    const extension = pdf ? /\.pdf$/i : /\.(txt|docx?|xlsx?|pptx?)$/i;
+    return extension.test(name) ? name : (pdf ? 'documento.pdf' : 'documento.bin');
+  }
+  async function fetchDocument(phone, messageId) {
+    const {data,error} = await supabase.auth.getSession();
+    if (error || !data.session?.access_token) throw Error('Sessão expirada. Faça login novamente.');
+    const response = await fetch(api + '/central/conversas/' + encodeURIComponent(phone) +
+      '/documentos/' + encodeURIComponent(messageId), {
+      headers:{Authorization:'Bearer ' + data.session.access_token},
+      cache:'no-store'
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw Error(typeof result.detail === 'string' ? result.detail : 'Documento indisponível.');
+    }
+    const blob = await response.blob();
+    if (!blob.size || blob.size > 8*1024*1024 ||
+        !['application/pdf','application/octet-stream'].includes(blob.type))
+      throw Error('Formato ou tamanho do documento inválido.');
+    const pdf = blob.type === 'application/pdf';
+    return {blob,pdf,name:documentFilename(response.headers.get('Content-Disposition'), pdf)};
+  }
+  async function openDocumentViewer(row, phone) {
+    if (selected !== phone || !row.documento_disponivel || !row.id) return;
+    closeDocumentViewer();
+    const generation = documentViewerRequest;
+    $('documentViewerTitle').textContent = row.documento_nome || 'Documento';
+    $('documentViewerStatus').textContent = 'Carregando documento...';
+    documentViewer.showModal();
+    try {
+      const file = await fetchDocument(phone,row.id);
+      if (generation !== documentViewerRequest || selected !== phone || !documentViewer.open) return;
+      documentViewerUrl = URL.createObjectURL(file.blob);
+      $('documentViewerTitle').textContent = file.name;
+      const download = $('documentDownloadLink');
+      download.href = documentViewerUrl;
+      download.download = file.name;
+      download.hidden = false;
+      if (file.pdf) {
+        const preview = $('documentViewerFrame');
+        preview.src = documentViewerUrl;
+        preview.hidden = false;
+        const open = $('documentOpenLink');
+        open.href = documentViewerUrl;
+        open.hidden = false;
+        $('documentViewerStatus').textContent = 'Se a prévia não aparecer, abra o PDF em nova aba ou baixe o arquivo.';
+      } else {
+        $('documentViewerStatus').textContent = 'Este formato pode ser baixado e aberto no aplicativo compatível do seu aparelho.';
+      }
+    } catch (error) {
+      if (generation !== documentViewerRequest || selected !== phone || !documentViewer.open) return;
+      $('documentViewerStatus').textContent = error.message || 'Não foi possível carregar o documento.';
+    }
+  }
+  function documentCard(row, phone) {
+    const area = document.createElement('div');
+    area.className = 'jr-document-card';
+    const label = document.createElement('strong');
+    label.className = 'jr-document-name';
+    const legacyName = /^\[HUMANO\] Documento enviado: ([^\n]+)/.exec(String(row.conteudo || ''));
+    label.textContent = row.documento_nome || legacyName?.[1] ||
+      'Documento ' + (row.papel === 'assistant' ? 'enviado' : 'recebido');
+    area.append(label);
+    if (row.documento_disponivel && row.id) {
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'jr-document-load';
+      open.textContent = row.documento_tipo === 'application/pdf' ? 'Visualizar PDF' : 'Ver documento';
+      open.addEventListener('click', () => openDocumentViewer(row,phone));
+      area.append(open);
+    } else {
+      const information = document.createElement('small');
+      information.className = 'jr-document-unavailable';
+      information.textContent = 'Arquivo não disponível no histórico. Solicite o reenvio.';
+      area.append(information);
+    }
+    return area;
+  }
   // Respostas citadas usam apenas o ID da mensagem, nunca armazenam tokens de mídia.
   let replyTarget = null;
   const quotePane = $('jrQuoteCompose');
@@ -750,7 +858,8 @@
   $('jrQuoteCancel').addEventListener('click', clearReplyTarget);
   function messageSignature(row) {
     return [row.id || row.criado_em, row.papel, row.conteudo,
-      row.audio_disponivel ? 1 : 0, row.sticker_disponivel ? 1 : 0, row.citada_whatsapp_id || '',
+      row.audio_disponivel ? 1 : 0, row.sticker_disponivel ? 1 : 0,
+      row.documento_disponivel ? 1 : 0, row.documento_nome || '', row.documento_tipo || '', row.citada_whatsapp_id || '',
       row.citacao?.conteudo || '',row.citacao?.disponivel ? 1 : 0,
       row.status_entrega || '',row.erro_entrega_codigo || ''].join('|');
   }
@@ -811,7 +920,13 @@
     content.textContent = hasAudio && raw.startsWith('[Áudio recebido')
       ? 'Mensagem de voz recebida' : cleanText;
     bubble.append(content);
-    if (hasAudio) {
+    if (row.tipo_mensagem === 'document' || raw.startsWith('[Documento recebido]')) {
+      const caption = cleanText.replace(/^\[Documento recebido\]\s*/, '')
+        .replace(/^Documento enviado:[^\n]*(?:\n|$)/, '').trim();
+      content.textContent = caption;
+      content.hidden = !caption;
+      bubble.append(documentCard(row,phone));
+    } else if (hasAudio) {
       const area = document.createElement('div');
       area.className = 'received-audio';
       const button = document.createElement('button');
@@ -1104,7 +1219,7 @@
     if (!validPhone(phone)) { status('Informe o telefone com DDI e DDD, somente números.', 'error'); return; }
     const requestId = ++openRequestId;
     const changingConversation = selected !== phone;
-    if (changingConversation) { releaseIncomingAudio(); releaseStickerUrls(); }
+    if (changingConversation) { releaseIncomingAudio(); releaseStickerUrls(); closeDocumentViewer(); }
     if (changingConversation && pendingVoucher) clearVoucher();
     if (changingConversation) clearAudio();
     if (changingConversation) {
@@ -1524,6 +1639,7 @@
     if (isChatVisible() && selected) open(selected, {silent:true}).catch(() => {});
   });
   window.addEventListener('pagehide', () => {
+    closeDocumentViewer();
     for (const item of contactPhotoCache.values()) URL.revokeObjectURL(item.url);
     contactPhotoCache.clear();
     releaseContactPreview();

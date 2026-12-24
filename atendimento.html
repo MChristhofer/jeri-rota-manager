@@ -43,6 +43,7 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
 <link rel="stylesheet" href="atendimento-whatsapp.css?v=20261212-unread-fix-1">
 <link rel="stylesheet" href="central-history-pagination.css?v=20261213-1">
 <link rel="stylesheet" href="central-quoted-replies.css?v=20261223-stickers-1">
+<link rel="stylesheet" href="central-documents.css?v=20261224-1">
 <link rel="stylesheet" href="crm-preview-safe.css?v=20261213-2">
 <link rel="stylesheet" href="crm-lead-badges.css?v=20261213-3">
 </head>
@@ -235,10 +236,22 @@ button{padding:10px 13px;border-radius:10px;border:1px solid #ced2da;background:
     </div>
   </form>
 </dialog>
+<dialog id="documentViewer" class="jr-document-viewer" aria-labelledby="documentViewerTitle">
+ <div class="jr-document-viewer-header">
+  <h2 id="documentViewerTitle">Documento</h2>
+  <button id="closeDocumentViewer" type="button" aria-label="Fechar documento">×</button>
+ </div>
+ <p id="documentViewerStatus" role="status" aria-live="polite"></p>
+ <iframe id="documentViewerFrame" title="Prévia do PDF" referrerpolicy="no-referrer" hidden></iframe>
+ <div class="jr-document-actions">
+  <a id="documentOpenLink" target="_blank" rel="noopener noreferrer" hidden>Abrir PDF em nova aba</a>
+  <a id="documentDownloadLink" download hidden>Baixar documento</a>
+ </div>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="central-config.js"></script>
-<script src="atendimento.js?v=20261223-stickers-1"></script>
+<script src="atendimento.js?v=20261224-documents-1"></script>
 <script defer src="crm-preview-safe.js?v=20261213-3"></script>
 <script defer src="crm-lead-badges.js?v=20261213-3"></script>
 <script src="jeri-rota-push.js?v=20261118-push-1"></script>
