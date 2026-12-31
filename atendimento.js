@@ -863,6 +863,8 @@
     documentViewerRequest++;
     $('documentViewerFrame').removeAttribute('src');
     $('documentViewerFrame').hidden = true;
+    $('documentViewerImage').removeAttribute('src');
+    $('documentViewerImage').hidden = true;
     for (const id of ['documentOpenLink','documentDownloadLink']) {
       $(id).hidden = true;
       $(id).removeAttribute('href');
@@ -911,6 +913,8 @@
     const generation = documentViewerRequest;
     $('documentViewerTitle').textContent = row.documento_nome || 'Documento';
     $('documentViewerStatus').textContent = 'Carregando documento...';
+    $('documentOpenLink').textContent = 'Abrir PDF em nova aba';
+    $('documentDownloadLink').textContent = 'Baixar documento';
     documentViewer.showModal();
     try {
       const file = await fetchDocument(phone,row.id);
@@ -961,6 +965,75 @@
     }
     return area;
   }
+  async function fetchIncomingImage(phone, messageId) {
+    const {data,error} = await supabase.auth.getSession();
+    if (error || !data.session?.access_token) throw Error('Sessão expirada. Faça login novamente.');
+    const response = await fetch(api + '/central/conversas/' + encodeURIComponent(phone) +
+      '/imagens/' + encodeURIComponent(messageId), {
+      headers:{Authorization:'Bearer ' + data.session.access_token},
+      cache:'no-store'
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw Error(typeof result.detail === 'string' ? result.detail : 'Imagem indisponível.');
+    }
+    const blob = await response.blob();
+    const extensions = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+    if (!blob.size || blob.size > 5*1024*1024 || !extensions[blob.type])
+      throw Error('Formato ou tamanho da imagem inválido.');
+    return {blob, name:'imagem-jeri-rota.' + extensions[blob.type]};
+  }
+  async function openImageViewer(row, phone) {
+    if (selected !== phone || !row.imagem_disponivel || !row.id) return;
+    closeDocumentViewer();
+    const generation = documentViewerRequest;
+    $('documentViewerTitle').textContent = 'Imagem recebida';
+    $('documentViewerStatus').textContent = 'Carregando imagem...';
+    $('documentOpenLink').textContent = 'Abrir imagem em nova aba';
+    $('documentDownloadLink').textContent = 'Baixar imagem';
+    documentViewer.showModal();
+    try {
+      const file = await fetchIncomingImage(phone,row.id);
+      if (generation !== documentViewerRequest || selected !== phone || !documentViewer.open) return;
+      documentViewerUrl = URL.createObjectURL(file.blob);
+      const preview = $('documentViewerImage');
+      preview.src = documentViewerUrl;
+      preview.hidden = false;
+      const open = $('documentOpenLink');
+      open.href = documentViewerUrl;
+      open.hidden = false;
+      const download = $('documentDownloadLink');
+      download.href = documentViewerUrl;
+      download.download = file.name;
+      download.hidden = false;
+      $('documentViewerStatus').textContent = '';
+    } catch (error) {
+      if (generation !== documentViewerRequest || selected !== phone || !documentViewer.open) return;
+      $('documentViewerStatus').textContent = error.message || 'Não foi possível carregar a imagem.';
+    }
+  }
+  function imageCard(row, phone) {
+    const area = document.createElement('div');
+    area.className = 'jr-document-card jr-image-card';
+    const title = document.createElement('strong');
+    title.className = 'jr-document-name';
+    title.textContent = 'Imagem recebida';
+    area.append(title);
+    if (row.imagem_disponivel && row.id) {
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'jr-document-load';
+      open.textContent = 'Visualizar imagem';
+      open.addEventListener('click', () => openImageViewer(row,phone));
+      area.append(open);
+    } else {
+      const info = document.createElement('small');
+      info.className = 'jr-document-unavailable';
+      info.textContent = 'Imagem não disponível no histórico. Solicite o reenvio.';
+      area.append(info);
+    }
+    return area;
+  }
   // Respostas citadas usam apenas o ID da mensagem, nunca armazenam tokens de mídia.
   let replyTarget = null;
   const quotePane = $('jrQuoteCompose');
@@ -989,7 +1062,7 @@
   function messageSignature(row) {
     return [row.id || row.criado_em, row.papel, row.conteudo,
       row.audio_disponivel ? 1 : 0, row.sticker_disponivel ? 1 : 0,
-      row.documento_disponivel ? 1 : 0, row.documento_nome || '', row.documento_tipo || '', row.citada_whatsapp_id || '',
+      row.imagem_disponivel ? 1 : 0, row.documento_disponivel ? 1 : 0, row.documento_nome || '', row.documento_tipo || '', row.citada_whatsapp_id || '',
       row.citacao?.conteudo || '',row.citacao?.disponivel ? 1 : 0,
       row.status_entrega || '',row.erro_entrega_codigo || ''].join('|');
   }
@@ -1056,6 +1129,11 @@
       content.textContent = caption;
       content.hidden = !caption;
       bubble.append(documentCard(row,phone));
+    } else if (row.papel === 'user' && (row.tipo_mensagem === 'image' || raw.startsWith('[Imagem recebida]'))) {
+      const caption = cleanText.replace(/^\[Imagem recebida\]\s*/, '').trim();
+      content.textContent = caption;
+      content.hidden = !caption;
+      bubble.append(imageCard(row,phone));
     } else if (hasAudio) {
       const area = document.createElement('div');
       area.className = 'received-audio';
