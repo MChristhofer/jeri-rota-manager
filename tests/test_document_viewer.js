@@ -21,7 +21,7 @@ function harness(fetch) {
   });
   function $(id){return get(id);}
   vm.runInContext('let selected="5588999999999";\n'+code+
-    '\nglobalThis.openDoc=openDocumentViewer;globalThis.closeDoc=closeDocumentViewer;',ctx);
+    '\nglobalThis.openDoc=openDocumentViewer;globalThis.closeDoc=closeDocumentViewer;globalThis.openImage=openImageViewer;',ctx);
   return {ctx,get,revoked,created};
 }
 const doc = {id:'uuid',documento_disponivel:true,documento_nome:'voucher.pdf'};
@@ -74,4 +74,54 @@ test('expired media displays actionable error, without a preview or download',as
   assert.match(h.get('documentViewerStatus').textContent,/Solicite o reenvio/);
   assert.equal(h.get('documentViewerFrame').hidden,true);
   assert.equal(h.get('documentDownloadLink').hidden,true);
+});
+
+const image = {id:'image-uuid',imagem_disponivel:true};
+test('image viewer uses authenticated route and shows only a safe blob',async()=>{
+  const h=harness(async(url,opts)=>{
+    assert.equal(url,'https://example.invalid/central/conversas/'+phone+'/imagens/image-uuid');
+    assert.equal(opts.headers.Authorization,'Bearer fake-session');
+    assert.equal(opts.cache,'no-store');
+    return response('image/png','ignored.png');
+  });
+  await h.ctx.openImage(image,phone);
+  assert.equal(h.get('documentViewerImage').src,'blob:mock');
+  assert.equal(h.get('documentViewerImage').hidden,false);
+  assert.equal(h.get('documentViewerFrame').hidden,true);
+  assert.equal(h.get('documentDownloadLink').download,'imagem-jeri-rota.png');
+  h.ctx.closeDoc();
+  assert.equal(h.get('documentViewerImage').src,undefined);
+  assert.deepEqual(h.revoked,['blob:mock']);
+});
+test('legacy image or other conversation never fetches',async()=>{
+  const h=harness(async()=>{throw Error('unexpected fetch')});
+  await h.ctx.openImage({...image,imagem_disponivel:false},phone);
+  await h.ctx.openImage(image,'other');
+  assert.equal(h.get('documentViewer').open,false);
+});
+test('image errors and unsupported MIME never create an object URL',async()=>{
+  for(const res of [
+    {ok:false,json:async()=>({detail:'Imagem expirada. Solicite o reenvio.'})},
+    response('image/svg+xml','unsafe.svg')]){
+    const h=harness(async()=>res);
+    await h.ctx.openImage(image,phone);
+    assert.equal(h.created.length,0);
+    assert.equal(h.get('documentViewerImage').hidden,true);
+    assert.equal(h.get('documentDownloadLink').hidden,true);
+    assert.ok(h.get('documentViewerStatus').textContent);
+  }
+});
+test('late image response cannot appear after closing, or replace a PDF',async()=>{
+  let complete;
+  const h=harness(url=>url.includes('/imagens/')?
+    new Promise(resolve=>{complete=resolve}):Promise.resolve(response('application/pdf','voucher.pdf')));
+  const pending=h.ctx.openImage(image,phone);
+  await new Promise(resolve=>setImmediate(resolve));
+  await h.ctx.openDoc(doc,phone);
+  complete(response('image/png','ignored.png'));
+  await pending;
+  assert.equal(h.created.length,1);
+  assert.equal(h.get('documentViewerImage').hidden,true);
+  assert.equal(h.get('documentViewerFrame').hidden,false);
+  assert.equal(h.get('documentDownloadLink').download,'voucher.pdf');
 });

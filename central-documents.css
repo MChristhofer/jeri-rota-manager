@@ -25,3 +25,12 @@
   #documentViewerFrame{height:52dvh}
   .jr-document-actions a{flex:1;min-height:44px;font-size:13px}
 }
+
+/* Imagem recebida: visualização ampliada em celular e computador. */
+#documentViewerImage{display:block;max-width:100%;max-height:min(65dvh,720px);
+  object-fit:contain;align-self:center;border-radius:8px;background:#f2eee5}
+#documentViewerStatus:empty{display:none}
+.jr-image-card .jr-document-load{min-height:44px}
+@media(max-width:750px){
+  #documentViewerImage{max-height:65dvh}
+}
